@@ -12,6 +12,7 @@ import java.util.Optional;
 public class ExpenseController {
 
     private final ExpenseRepository expenseRepository;
+    private ExpenseController expenseService;
 
     public ExpenseController(ExpenseRepository expenseRepository) {
         this.expenseRepository = expenseRepository;

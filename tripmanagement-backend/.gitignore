@@ -4,6 +4,7 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+
 ### STS ###
 .apt_generated
 .classpath
@@ -31,3 +32,14 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### API Credentials and Secrets ###
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+secrets.yml
+client_secret.json
+*.p12
+*.jks

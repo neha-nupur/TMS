@@ -1,0 +1,10 @@
+# API Credentials and Secrets
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+secrets.yml
+client_secret.json
+*.p12
+*.jks

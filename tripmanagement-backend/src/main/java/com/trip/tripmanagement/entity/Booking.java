@@ -2,6 +2,7 @@ package com.trip.tripmanagement.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import com.fasterxml.jackson.annotation.JsonFormat;
 
 @Entity
 @Table(name = "bookings")
@@ -21,6 +22,7 @@ public class Booking {
     private Trip trip;
 
     @Column(name = "booking_date")
+    @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate bookingDate;
 
     @Column(name = "booking_status")

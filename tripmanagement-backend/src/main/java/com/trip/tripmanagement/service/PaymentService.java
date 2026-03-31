@@ -1,7 +1,9 @@
 package com.trip.tripmanagement.service;
 
 import com.trip.tripmanagement.entity.Payment;
+import com.trip.tripmanagement.entity.Trip;
 import com.trip.tripmanagement.repository.PaymentRepository;
+import com.trip.tripmanagement.repository.TripRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -11,13 +13,24 @@ import java.util.Optional;
 public class PaymentService {
 
     private final PaymentRepository paymentRepository;
+    private final TripRepository tripRepository;
 
-    public PaymentService(PaymentRepository paymentRepository) {
+    public PaymentService(PaymentRepository paymentRepository, TripRepository tripRepository) {
         this.paymentRepository = paymentRepository;
+        this.tripRepository = tripRepository;
     }
 
     // CREATE
     public Payment create(Payment payment) {
+        if (payment.getTrip() == null || payment.getTrip().getTripId() == null) {
+            throw new RuntimeException("Validation Error: Trip reference or ID is missing from the payment request.");
+        }
+
+        // Fetch managed Trip from DB
+        Trip trip = tripRepository.findById(payment.getTrip().getTripId())
+                .orElseThrow(() -> new RuntimeException("Adventure Error: Trip (ID: " + payment.getTrip().getTripId() + ") not found for this payment."));
+        
+        payment.setTrip(trip);
         return paymentRepository.save(payment);
     }
 

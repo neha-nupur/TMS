@@ -5,10 +5,10 @@ import com.trip.tripmanagement.service.TripService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/trips")
+@CrossOrigin(origins = "http://localhost:5173")
 public class TripController {
 
     private final TripService tripService;

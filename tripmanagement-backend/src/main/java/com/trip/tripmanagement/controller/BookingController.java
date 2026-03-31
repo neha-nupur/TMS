@@ -5,10 +5,10 @@ import org.springframework.web.bind.annotation.*;
 
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/bookings")
+@CrossOrigin(origins = "http://localhost:5173")
 public class BookingController {
 
     private final BookingService bookingService;
@@ -25,6 +25,11 @@ public class BookingController {
     @GetMapping
     public List<Booking> getAll() {
         return bookingService.getAll();
+    }
+
+    @GetMapping("/user/{userId}")
+    public List<Booking> getByUserId(@PathVariable Integer userId) {
+        return bookingService.getByUserId(userId);
     }
 
     @GetMapping("/{id}")

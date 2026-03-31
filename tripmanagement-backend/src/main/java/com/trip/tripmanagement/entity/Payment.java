@@ -3,6 +3,7 @@ package com.trip.tripmanagement.entity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import com.fasterxml.jackson.annotation.JsonFormat;
 
 @Entity
 @Table(name = "payment")
@@ -24,6 +25,7 @@ public class Payment {
     private String paymentStatus;
 
     @Column(name = "payment_date")
+    @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate paymentDate;
 
     private BigDecimal amount;
