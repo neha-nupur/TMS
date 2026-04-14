@@ -20,52 +20,37 @@ const CategoryCard = ({ category }) => {
   return (
     <div
       onClick={handleClick}
-      className="relative min-w-[280px] md:min-w-[320px] h-[400px] rounded-2xl overflow-hidden cursor-pointer group flex-shrink-0 shadow-lg"
+      className="relative min-w-[300px] h-[300px] rounded-2xl overflow-hidden cursor-pointer group flex-shrink-0 shadow-lg transition-all duration-500 hover:shadow-xl hover:-translate-y-1"
     >
-      {/* Background image with zoom on hover */}
-      <img
-        src={img}
-        alt={title}
-        className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-      />
-
-      {/* Gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-
-      {/* Category icon (top-left) */}
-      <div className="absolute top-4 left-4 bg-white/15 backdrop-blur-sm text-white text-xl w-10 h-10 rounded-xl flex items-center justify-center border border-white/20">
-        {icon}
+      {/* Background image with fixed height */}
+      <div className="h-48 overflow-hidden rounded-xl m-2">
+        <img
+          src={img}
+          alt={title}
+          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+          onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=800'; }}
+        />
       </div>
 
-      {/* Badge (top-right) */}
-      {badge && (
-        <div className={`absolute top-4 right-4 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest ${badgeColorMap[badgeColor] || 'bg-yellow-500 text-black'}`}>
-          {badge}
+      {/* Content Section */}
+      <div className="px-5 pb-5">
+        <div className="flex items-center justify-between mb-2">
+           <h3 className="text-gray-900 font-black text-lg tracking-tight group-hover:text-[#0A66C2] transition-colors">{title}</h3>
+           <span className="text-xl">{icon}</span>
         </div>
-      )}
-
-      {/* Bottom content */}
-      <div className="absolute bottom-0 left-0 w-full p-5">
-        <h3 className="text-white font-bold text-2xl mb-1 leading-tight">{title}</h3>
-        <p className="text-gray-300 text-sm mb-4 line-clamp-2 leading-relaxed">{description}</p>
-
-        {/* Stats row */}
-        <div className="flex justify-between items-center mb-4 border-t border-white/10 pt-3">
-          <div>
-            <p className="text-[9px] text-gray-400 uppercase tracking-widest font-bold mb-0.5">Availability</p>
-            <p className="text-white text-sm font-semibold">{trips}</p>
-          </div>
-          <div className="text-right">
-            <p className="text-[9px] text-gray-400 uppercase tracking-widest font-bold mb-0.5">From</p>
-            <p className="text-white text-sm font-bold">{price}</p>
-          </div>
+        <p className="text-gray-500 text-xs line-clamp-2 leading-relaxed mb-4">{description}</p>
+        
+        <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-[#0A66C2]">
+            <span>{trips}</span>
+            <div className="flex items-center gap-1">
+               <span className="text-gray-400">From</span>
+               <span>{price}</span>
+            </div>
         </div>
-
-        {/* Explore button */}
-        <button className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl py-2.5 text-sm font-bold flex items-center justify-center gap-2 transition-all shadow-lg hover:shadow-blue-500/20">
-          Explore <ArrowRight className="w-4 h-4" />
-        </button>
       </div>
+
+      {/* Hover Overlay */}
+      <div className="absolute inset-x-0 bottom-0 h-1 bg-[#0A66C2] transform scale-x-0 group-hover:scale-x-100 transition-transform duration-500" />
     </div>
   );
 };

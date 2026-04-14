@@ -17,11 +17,11 @@ const TrekkingTrips = () => {
       setError(null);
       const data = await fetchTrips();
       // Filter logic: Attempt to find trekking specific trips, fallback to all
-      const trekOriented = data.filter(trip => 
+      const trekOriented = data.filter(trip =>
+        trip.tripType?.toLowerCase() === 'trekking' ||
         trip.tripTitle?.toLowerCase().includes('trek') ||
-        trip.tripType?.toLowerCase().includes('adventure') ||
-        trip.riskLevel?.toLowerCase().includes('high') ||
-        trip.paceLevel?.toLowerCase().includes('fast')
+        trip.paceLevel?.toLowerCase().includes('intense') ||
+        trip.riskLevel?.toLowerCase().includes('high')
       );
       setTrips(trekOriented.length > 0 ? trekOriented : data); 
     } catch (err) {

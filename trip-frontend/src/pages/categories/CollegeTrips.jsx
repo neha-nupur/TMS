@@ -16,11 +16,11 @@ const CollegeTrips = () => {
       setLoading(true);
       setError(null);
       const data = await fetchTrips();
-      const collegeOriented = data.filter(trip => 
+      const collegeOriented = data.filter(trip =>
+        trip.tripType?.toLowerCase() === 'college' ||
         trip.tripTitle?.toLowerCase().includes('college') ||
-        trip.suitableAgeGroup?.toLowerCase().includes('adult') ||
-        trip.suitableAgeGroup?.toLowerCase().includes('youth') ||
-        trip.tripType?.toLowerCase().includes('adventure')
+        trip.suitableAgeGroup?.toLowerCase().includes('18-25') ||
+        trip.suitableAgeGroup?.toLowerCase().includes('youth')
       );
       setTrips(collegeOriented.length > 0 ? collegeOriented : data); 
     } catch (err) {

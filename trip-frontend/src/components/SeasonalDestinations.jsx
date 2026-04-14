@@ -61,9 +61,15 @@ const SeasonalDestinations = () => {
             <h2 className="text-4xl md:text-5xl font-black text-gray-900 mb-6 tracking-tight">
               Seasonal <span className="text-[#0A66C2]">Gems</span>
             </h2>
-            <p className="text-lg text-gray-500 font-light leading-relaxed">
+            <p className="text-lg text-gray-500 font-light leading-relaxed mb-6">
               Discover India's most breathtaking destinations, intelligently recommended for the current season. From high-altitude cold deserts to tropical beach hubs.
             </p>
+            <button 
+                onClick={() => window.location.href='/destinations'}
+                className="bg-white border border-gray-200 text-[#0A66C2] px-6 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-sm hover:bg-gray-50 hover:-translate-y-0.5 transition-all w-max"
+            >
+                View All Destinations
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-4">

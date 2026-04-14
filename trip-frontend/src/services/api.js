@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { hydrateTrips, hydrateTrip } from './tripHydration';
 
 // Reusable Base URL for all API calls
 const BASE_URL = 'http://localhost:8080/api';
@@ -14,7 +15,7 @@ const api = axios.create({
 export const fetchTrips = async () => {
   try {
     const response = await api.get('/trips');
-    return response.data;
+    return hydrateTrips(response.data);
   } catch (error) {
     console.error('Error fetching trips:', error);
     throw error;
@@ -27,7 +28,7 @@ export const fetchTrips = async () => {
 export const fetchTripById = async (tripId) => {
   try {
     const response = await api.get(`/trips/${tripId}`);
-    return response.data;
+    return hydrateTrip(response.data);
   } catch (error) {
     console.error(`Error fetching trip with ID ${tripId}:`, error);
     throw error;
@@ -61,19 +62,6 @@ export const fetchUsers = async () => {
 };
 
 /** 
- * DESTINATIONS ENTITY 
- */
-export const fetchDestinations = async () => {
-  try {
-    const response = await api.get('/destinations');
-    return response.data;
-  } catch (error) {
-    console.error('Error fetching destinations:', error);
-    throw error;
-  }
-};
-
-/** 
  * BOOKINGS ENTITY 
  */
 export const fetchBookings = async () => {
@@ -92,7 +80,14 @@ export const fetchBookings = async () => {
 export const fetchBookingsByUserId = async (userId) => {
   try {
     const response = await api.get(`/bookings/user/${userId}`);
-    return response.data;
+    const data = response.data;
+    if (Array.isArray(data)) {
+      return data.map(booking => ({
+        ...booking,
+        trip: booking.trip ? hydrateTrip(booking.trip) : null
+      }));
+    }
+    return data;
   } catch (error) {
     console.error(`Error fetching bookings for user ${userId}:`, error);
     throw error;
@@ -164,6 +159,19 @@ export const fetchHotelById = async (hotelId) => {
 };
 
 /** 
+ * CREATE NEW HOTEL SELECTION
+ */
+export const createHotel = async (hotelData) => {
+  try {
+    const response = await api.post('/hotels', hotelData);
+    return response.data;
+  } catch (error) {
+    console.error('Error saving hotel selection:', error);
+    throw error;
+  }
+};
+
+/** 
  * FOOD ENTITY 
  */
 export const fetchFood = async () => {
@@ -172,6 +180,71 @@ export const fetchFood = async () => {
     return response.data;
   } catch (error) {
     console.error('Error fetching food items:', error);
+    throw error;
+  }
+};
+
+/** 
+ * CREATE NEW FOOD SELECTION
+ */
+export const createFood = async (foodData) => {
+  try {
+    const response = await api.post('/food', foodData);
+    return response.data;
+  } catch (error) {
+    console.error('Error saving food selection:', error);
+    throw error;
+  }
+};
+
+/** 
+ * TRANSPORTS ENTITY 
+ */
+export const fetchTransports = async () => {
+  try {
+    const response = await api.get('/transports');
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching transports:', error);
+    throw error;
+  }
+};
+
+/** 
+ * CREATE NEW TRANSPORT SELECTION
+ */
+export const createTransport = async (transportData) => {
+  try {
+    const response = await api.post('/transports', transportData);
+    return response.data;
+  } catch (error) {
+    console.error('Error saving transport selection:', error);
+    throw error;
+  }
+};
+
+/**
+ * ACTIVITY SELECTION
+ */
+export const createActivity = async (activityData) => {
+  try {
+    const response = await api.post('/activities', activityData);
+    return response.data;
+  } catch (error) {
+    console.error('Error saving activity selection:', error);
+    throw error;
+  }
+};
+
+/**
+ * EXPENSE SELECTION
+ */
+export const createExpense = async (expenseData) => {
+  try {
+    const response = await api.post('/expenses', expenseData);
+    return response.data;
+  } catch (error) {
+    console.error('Error saving expense records:', error);
     throw error;
   }
 };

@@ -58,7 +58,7 @@ public class TripService {
         return null;
     }
 
-    //PATCH - UPDATE
+    // PATCH - UPDATE
     public Trip patch(Integer id, Trip updatedTrip) {
 
         Optional<Trip> optional = tripRepository.findById(id);

@@ -3,6 +3,8 @@ import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import About from './pages/About';
 import Contact from './pages/Contact';
+import Privacy from './pages/Privacy';
+import Terms from './pages/Terms';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Trips from './pages/Trips';
@@ -13,11 +15,13 @@ import FriendsTrips from './pages/categories/FriendsTrips';
 import TrekkingTrips from './pages/categories/TrekkingTrips';
 import SeasonalTrips from './pages/categories/SeasonalTrips';
 import TripDetail from './pages/TripDetail';
-import DestinationDetail from './pages/DestinationDetail';
-import PopularDestinations from './pages/PopularDestinations';
-import InternationalTrips from './pages/InternationalTrips';
-import DomesticTrips from './pages/DomesticTrips';
 import HotelsPage from './pages/HotelsPage';
+import ActivitiesPage from './pages/ActivitiesPage';
+import ActivityDetail from './pages/ActivityDetail';
+import HotelDetail from './pages/HotelDetail';
+import FoodPage from './pages/FoodPage';
+import FoodDetail from './pages/FoodDetail';
+import CustomizeTrip from './pages/CustomizeTrip';
 
 // Dashboard Imports
 import ProtectedRoute from './components/ProtectedRoute';
@@ -35,19 +39,25 @@ const AppContent = () => {
       
       <Routes>
         {/* Public Routes */}
-        <Route path="/destinations/popular" element={<PopularDestinations />} />
-        <Route path="/destinations/international" element={<InternationalTrips />} />
-        <Route path="/destinations/domestic" element={<DomesticTrips />} />
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/hotels" element={<HotelsPage />} />
-        <Route path="/food/:hotelId" element={<div className="min-h-screen flex items-center justify-center bg-gray-50"><h1 className="text-4xl font-black text-gray-400">Food Selection Coming Soon</h1></div>} />
+        <Route path="/hotels/:tripId" element={<HotelsPage />} />
+        <Route path="/hotel/:hotelId" element={<HotelDetail />} />
+        <Route path="/activities" element={<ActivitiesPage />} />
+        <Route path="/activities/:type" element={<ActivitiesPage />} />
+        <Route path="/activity/:activityId" element={<ActivityDetail />} />
+        <Route path="/food" element={<FoodPage />} />
+        <Route path="/food/trip/:tripId" element={<FoodPage />} />
+        <Route path="/food/detail/:foodId" element={<FoodDetail />} />
         <Route path="/trips" element={<Trips />} />
         <Route path="/trip/:tripId" element={<TripDetail />} />
-        <Route path="/destination/:destinationId" element={<DestinationDetail />} />
+        <Route path="/customize-trip/:tripId" element={<CustomizeTrip />} />
         <Route path="/trips/college" element={<CollegeTrips />} />
         <Route path="/trips/school" element={<SchoolTrips />} />
         <Route path="/trips/family" element={<FamilyTrips />} />

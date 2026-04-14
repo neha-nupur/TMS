@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { MapPin, Calendar, Users, Search, ChevronRight, Plus, Minus } from 'lucide-react';
 
 const SearchBar = () => {
+  const navigate = useNavigate();
   // Popover States
   const [activePopover, setActivePopover] = useState(null); // 'destination', 'dates', 'travelers', null
 
@@ -28,7 +30,7 @@ const SearchBar = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const mockDestinations = ['Paris, France', 'Tokyo, Japan', 'New York, USA', 'Bali, Indonesia', 'Santorini, Greece', 'Maldives'];
+  const mockDestinations = ['Goa', 'Shimla, Himachal Pradesh', 'Munnar, Kerala', 'Jaipur, Rajasthan', 'Leh-Ladakh', 'Manali, HP', 'Rishikesh, Uttarakhand'];
 
   const handleTravelerChange = (type, operation) => {
     setTravelers(prev => {
@@ -59,7 +61,7 @@ const SearchBar = () => {
     }
     setError('');
     console.log(`Searching for trips to ${destination} on ${dates} for ${formattedTravelers()}`);
-    // TODO: navigate to /trips?destination=${destination}&dates=${dates}
+    navigate(`/trips?destination=${encodeURIComponent(destination)}`);
   };
   
   const handleDateClick = (day) => {

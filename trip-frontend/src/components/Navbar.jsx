@@ -87,6 +87,8 @@ const MobileMenu = ({ isOpen, onClose, navLinks, user, onLogout }) => {
           <div className="flex-1 overflow-y-auto py-4 px-6 custom-scrollbar">
             <div className="space-y-2">
               <NavLink to="/" className="block py-3 text-lg font-bold text-gray-900 border-b border-gray-50 hover:text-[#0A66C2]" onClick={onClose}>Home</NavLink>
+              <NavLink to="/about" className="block py-3 text-lg font-bold text-gray-900 border-b border-gray-50 hover:text-[#0A66C2]" onClick={onClose}>About</NavLink>
+              <NavLink to="/contact" className="block py-3 text-lg font-bold text-gray-900 border-b border-gray-50 hover:text-[#0A66C2]" onClick={onClose}>Contact</NavLink>
               
               {navLinks.map((link, index) => (
                 <div key={index} className="py-2">
@@ -201,7 +203,7 @@ const Navbar = () => {
       icon: Map,
       path: '/trips',
       dropdown: [
-        { name: 'All Trips', path: '/trips' },
+        { name: 'Explore All Trips', path: '/trips' },
         { name: 'School Trips', path: '/trips/school' },
         { name: 'College Trips', path: '/trips/college' },
         { name: 'Trekking Trips', path: '/trips/trekking' },
@@ -210,22 +212,11 @@ const Navbar = () => {
       ]
     },
     {
-      title: 'Destinations',
-      icon: MapPin,
-      path: '/destinations',
-      dropdown: [
-        { name: 'Popular Destinations', path: '/destinations/popular' },
-        { name: 'Seasonal Destinations', path: '/seasonal-destinations' }
-      ]
-    },
-    {
       title: 'Hotels',
       icon: Building,
       path: '/hotels',
       dropdown: [
-        { name: 'View Hotels', path: '/hotels' },
-        { name: 'Luxury Hotels', path: '/hotels?category=luxury' },
-        { name: 'Budget Hotels', path: '/hotels?category=budget' }
+        { name: 'Explore Hotels', path: '/hotels' }
       ]
     },
     {
@@ -233,8 +224,7 @@ const Navbar = () => {
       icon: Compass,
       path: '/activities',
       dropdown: [
-        { name: 'Adventure Activities', path: '/activities/adventure' },
-        { name: 'Cultural Activities', path: '/activities/cultural' }
+        { name: 'Explore Activities', path: '/activities' }
       ]
     },
     {
@@ -242,8 +232,7 @@ const Navbar = () => {
       icon: Utensils,
       path: '/food',
       dropdown: [
-        { name: 'Meal Plans', path: '/food/meal-plans' },
-        { name: 'Local Cuisine', path: '/food/local-cuisine' }
+        { name: 'Explore Culinary', path: '/food' }
       ]
     }
   ];
@@ -275,8 +264,14 @@ const Navbar = () => {
           
           {/* 2. Desktop Primary Navigation */}
           <div className="hidden lg:flex items-center space-x-1">
-            <NavLink to="/" className={({ isActive }) => `px-4 py-2 text-[13px] font-bold uppercase tracking-wider transition-colors hover:text-[#0A66C2] ${textClasses} ${isActive ? 'text-[#0A66C2] underline decoration-2 underline-offset-8' : ''}`}>
+            <NavLink to="/" className={({ isActive }) => `px-3 py-2 text-[13px] font-bold uppercase tracking-wider transition-colors hover:text-[#0A66C2] ${textClasses} ${isActive ? 'text-[#0A66C2] underline decoration-2 underline-offset-8' : ''}`}>
               Home
+            </NavLink>
+            <NavLink to="/about" className={({ isActive }) => `px-3 py-2 text-[13px] font-bold uppercase tracking-wider transition-colors hover:text-[#0A66C2] ${textClasses} ${isActive ? 'text-[#0A66C2] underline decoration-2 underline-offset-8' : ''}`}>
+              About
+            </NavLink>
+            <NavLink to="/contact" className={({ isActive }) => `px-3 py-2 text-[13px] font-bold uppercase tracking-wider transition-colors hover:text-[#0A66C2] ${textClasses} ${isActive ? 'text-[#0A66C2] underline decoration-2 underline-offset-8' : ''}`}>
+              Contact
             </NavLink>
             
             {navLinks.map((link, index) => (

@@ -17,7 +17,8 @@ const FamilyTrips = () => {
       setError(null);
       const data = await fetchTrips();
       // Filter logic
-      const familyOriented = data.filter(trip => 
+      const familyOriented = data.filter(trip =>
+        trip.tripType?.toLowerCase() === 'family' ||
         trip.tripTitle?.toLowerCase().includes('family') ||
         trip.suitableAgeGroup?.toLowerCase().includes('all') ||
         trip.suitableAgeGroup?.toLowerCase().includes('family') ||

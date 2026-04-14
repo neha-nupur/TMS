@@ -18,7 +18,8 @@ const SchoolTrips = () => {
       const data = await fetchTrips();
       // Filter logic: In a real app, this might be a backend query `?category=school`
       // Here we filter by keywords or just show a subset if none match exactly
-      const schoolOriented = data.filter(trip => 
+      const schoolOriented = data.filter(trip =>
+        ['nature', 'pilgrimage', 'family'].includes(trip.tripType?.toLowerCase()) ||
         trip.tripType?.toLowerCase().includes('education') ||
         trip.tripTitle?.toLowerCase().includes('school') ||
         trip.suitableAgeGroup?.toLowerCase().includes('student') ||

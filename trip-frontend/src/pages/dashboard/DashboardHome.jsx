@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Map, Compass, Heart, Star, Sparkles, Navigation, CheckCircle2, Globe, Loader2, CreditCard, Wallet, Building2, AlertCircle, MapPin, UtensilsCrossed, Flag, BedDouble, IndianRupee, ChevronDown, ChevronUp, RefreshCw, Calendar } from 'lucide-react';
+import { Map, Compass, Heart, Star, Sparkles, Navigation, CheckCircle2, Globe, Loader2, CreditCard, Wallet, Building2, AlertCircle, MapPin, UtensilsCrossed, Flag, BedDouble, IndianRupee, ChevronDown, ChevronUp, ChevronRight, RefreshCw, Calendar, LogOut, Car } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { fetchBookingsByUserId, createPayment, updateBooking } from '../../services/api';
+import { 
+    fetchBookingsByUserId, 
+    createPayment, 
+    updateBooking,
+    fetchHotels,
+    fetchFood,
+    fetchActivities,
+    fetchTransports
+} from '../../services/api';
 
 const DashboardHome = () => {
     const navigate = useNavigate();
@@ -10,16 +18,11 @@ const DashboardHome = () => {
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    // Read localStorage customizations saved from TripDetail
-    const [storedHotel] = useState(() => {
-        try { return JSON.parse(localStorage.getItem('selectedHotel')); } catch { return null; }
-    });
-    const [storedFood] = useState(() => {
-        try { return JSON.parse(localStorage.getItem('selectedFoodItems')) || []; } catch { return []; }
-    });
-    const [storedActivities] = useState(() => {
-        try { return JSON.parse(localStorage.getItem('selectedActivities')) || []; } catch { return []; }
-    });
+    // Database-backed customization states
+    const [allHotels, setAllHotels] = useState([]);
+    const [allFood, setAllFood] = useState([]);
+    const [allActivities, setAllActivities] = useState([]);
+    const [allTransports, setAllTransports] = useState([]);
     const pendingBookingId = localStorage.getItem('pendingBookingId');
 
     // Per-booking payment state: { method, upiId, processing, error, expanded }
@@ -33,10 +36,27 @@ const DashboardHome = () => {
     const loadBookings = async () => {
         try {
             setLoading(true);
-            const data = await fetchBookingsByUserId(getSafeUserId());
-            setBookings(data);
+            const [
+                bookingsData, 
+                hotelsData, 
+                foodData, 
+                activitiesData, 
+                transportsData
+            ] = await Promise.all([
+                fetchBookingsByUserId(getSafeUserId()),
+                fetchHotels(),
+                fetchFood(),
+                fetchActivities(),
+                fetchTransports()
+            ]);
+
+            setBookings(bookingsData);
+            setAllHotels(hotelsData);
+            setAllFood(foodData);
+            setAllActivities(activitiesData);
+            setAllTransports(transportsData);
         } catch (err) {
-            console.error('Failed to fetch user bookings:', err);
+            console.error('Failed to fetch dashboard data:', err);
         } finally {
             setLoading(false);
         }
@@ -53,14 +73,45 @@ const DashboardHome = () => {
     // ── Grand Total Calculation ──
     // For the freshly-booked (PENDING) booking from this session, merge localStorage extras.
     // For past confirmed bookings, only count the trip base price.
+    // Helper to get extras for a specific trip
+    const getTripExtras = (tripId) => {
+        const id = parseInt(tripId);
+        if (isNaN(id)) return { hotel: null, food: [], activities: [], transport: null };
+
+        // Helper to deduplicate by a combination of key fields
+        const dedupe = (list, keyFn) => {
+            const seen = new Set();
+            return list.filter(item => {
+                const key = keyFn(item);
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            });
+        };
+
+        const filteredHotels = allHotels.filter(h => h.trip?.tripId === id);
+        const filteredFood = allFood.filter(f => f.trip?.tripId === id);
+        const filteredActivities = allActivities.filter(a => a.trip?.tripId === id);
+        const filteredTransports = allTransports.filter(t => t.trip?.tripId === id);
+
+        return {
+            hotel: dedupe(filteredHotels, h => `${h.hotelName}-${h.costPerNight}`)[0] || null,
+            food: dedupe(filteredFood, f => `${f.restaurantName}-${f.foodType}-${f.cost}`),
+            activities: dedupe(filteredActivities, a => `${a.activityName}-${a.costs}`),
+            transport: filteredTransports[0] || null
+        };
+    };
+
     const computeTotal = (booking) => {
-        const basePrice = booking.trip?.price || 0;
-        const isPendingSession = booking.bookingStatus === 'PENDING' && String(booking.bookingId) === String(pendingBookingId);
-        if (!isPendingSession) return basePrice;
-        const hotelCost = storedHotel ? (storedHotel.totalHotelCost || 0) : 0;
-        const foodCost = storedFood.reduce((s, f) => s + (f.cost || 0), 0);
-        const actCost = storedActivities.reduce((s, a) => s + (a.costs || 0), 0);
-        return basePrice + hotelCost + foodCost + actCost;
+        const basePrice = parseFloat(booking.trip?.price || 0);
+        const extras = getTripExtras(booking.trip?.tripId);
+        
+        const hotelCost = extras.hotel ? parseFloat(extras.hotel.costPerNight || 0) : 0;
+        const foodCost = extras.food.reduce((s, f) => s + parseFloat(f.cost || 0), 0);
+        const actCost = extras.activities.reduce((s, a) => s + parseFloat(a.costs || 0), 0);
+        const transportCost = extras.transport ? parseFloat(extras.transport.cost || 0) : 0;
+
+        return basePrice + hotelCost + foodCost + actCost + transportCost;
     };
 
     const handleCompletePayment = async (booking) => {
@@ -110,6 +161,11 @@ const DashboardHome = () => {
         </span>
     );
 
+    const handleLogout = () => {
+        localStorage.removeItem('loggedInUser');
+        navigate('/login');
+    };
+
     return (
         <div className="space-y-10 pb-10 font-inter">
             {/* Welcome Hero */}
@@ -122,13 +178,22 @@ const DashboardHome = () => {
                         Review your bookings, complete pending payments, and plan your next adventure.
                     </p>
                 </div>
-                <button
-                    onClick={() => navigate('/trips')}
-                    className="bg-[#0A66C2] hover:bg-[#004182] text-white px-8 py-4 rounded-[2rem] font-black text-[12px] uppercase tracking-[0.2em] transition-all shadow-xl shadow-blue-100 flex items-center group"
-                >
-                    <Navigation className="w-4 h-4 mr-3 group-hover:translate-x-1 transition-transform" />
-                    Plan New Trip
-                </button>
+                <div className="flex flex-col sm:flex-row gap-4">
+                    <button
+                        onClick={() => navigate('/trips')}
+                        className="bg-[#0A66C2] hover:bg-[#004182] text-white px-8 py-4 rounded-[2rem] font-black text-[12px] uppercase tracking-[0.2em] transition-all shadow-xl shadow-blue-100 flex items-center group"
+                    >
+                        <Navigation className="w-4 h-4 mr-3 group-hover:translate-x-1 transition-transform" />
+                        Plan New Trip
+                    </button>
+                    <button
+                        onClick={handleLogout}
+                        className="bg-gray-100 hover:bg-red-50 text-gray-500 hover:text-red-600 px-8 py-4 rounded-[2rem] font-black text-[12px] uppercase tracking-[0.2em] transition-all shadow-sm flex items-center group border border-gray-200"
+                    >
+                        <LogOut className="w-4 h-4 mr-3 group-hover:-translate-x-1 transition-transform" />
+                        Sign Out
+                    </button>
+                </div>
             </div>
 
             {/* Stats Row */}
@@ -171,261 +236,231 @@ const DashboardHome = () => {
                     <div className="space-y-6">
                         {bookings.map((booking) => {
                             const ps = getPS(booking.bookingId);
-                            const isPendingSession = booking.bookingStatus === 'PENDING' && String(booking.bookingId) === String(pendingBookingId);
                             const grandTotal = computeTotal(booking);
                             const isPending = booking.bookingStatus === 'PENDING';
 
                             return (
-                                <div key={booking.bookingId} className={`bg-white rounded-[2.5rem] overflow-hidden shadow-sm transition-all duration-300 border ${isPending ? 'border-amber-200' : 'border-emerald-100'}`}>
+                                <div key={booking.bookingId} className={`bg-white rounded-[2.5rem] overflow-hidden transition-all duration-500 border-2 relative ${isPending ? 'border-[#0A66C2] shadow-2xl shadow-blue-100/50' : 'border-gray-100 shadow-sm'}`}>
+                                    {isPending && (
+                                        <div className="absolute top-0 right-0 bg-[#0A66C2] text-white px-6 py-2 rounded-bl-3xl font-black text-[10px] uppercase tracking-widest flex items-center gap-2 shadow-md">
+                                            <AlertCircle className="w-4 h-4" /> Action Required: Finalize Booking
+                                        </div>
+                                    )}
 
                                     {/* ── CARD HEADER ── */}
-                                    <div className="p-8">
-                                        <div className="flex items-start justify-between gap-4 mb-6">
-                                            <div className="flex items-center gap-5 flex-1 min-w-0">
-                                                <div className="w-20 h-20 rounded-2xl overflow-hidden shadow-md flex-shrink-0 bg-gradient-to-br from-blue-100 to-blue-50">
+                                    <div className="p-8 md:p-10">
+                                        <div className="flex flex-col md:flex-row items-start justify-between gap-6 mb-8">
+                                            <div className="flex items-start gap-6 flex-1 min-w-0">
+                                                <div className="w-32 h-32 rounded-[2rem] overflow-hidden shadow-lg flex-shrink-0 relative group">
                                                     <img
                                                         src={booking.trip?.image || 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?q=80&w=400'}
-                                                        className="w-full h-full object-cover"
+                                                        className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
                                                         alt={booking.trip?.tripTitle}
-                                                        onError={e => e.target.style.display = 'none'}
+                                                        onError={e => e.target.src = 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?q=80&w=400'}
                                                     />
+                                                    <div className="absolute inset-0 bg-gradient-to-t from-gray-900/50 to-transparent"></div>
                                                 </div>
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="flex flex-wrap items-center gap-3 mb-2">
-                                                        <h3 className="text-xl font-black text-gray-900">{booking.trip?.tripTitle || 'Trip'}</h3>
+                                                <div className="min-w-0 flex-1 pt-1">
+                                                    <div className="flex flex-wrap items-center gap-3 mb-3">
+                                                        <h3 className="text-2xl font-black text-gray-900 leading-tight">{booking.trip?.tripTitle || 'Trip'}</h3>
                                                         <StatusBadge status={booking.bookingStatus} />
                                                     </div>
-                                                    <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500 font-semibold">
-                                                        <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-gray-400" />{booking.trip?.destination || 'TBA'}</span>
+                                                    <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500 font-semibold mb-3">
+                                                        <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4 text-[#0A66C2]" />{booking.trip?.destination || 'TBA'}</span>
                                                         {(booking.trip?.startDate || booking.trip?.endDate) && (
-                                                            <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5 text-gray-400" />{booking.trip?.startDate} → {booking.trip?.endDate}</span>
+                                                            <span className="flex items-center gap-1.5"><Calendar className="w-4 h-4 text-[#0A66C2]" />{booking.trip?.startDate} → {booking.trip?.endDate}</span>
                                                         )}
                                                     </div>
-                                                    <p className="text-[10px] font-black text-gray-300 uppercase tracking-widest mt-1.5">Booking #VGR-{booking.bookingId} · {booking.bookingDate}</p>
+                                                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-2 bg-gray-50 inline-flex px-3 py-1.5 rounded-lg border border-gray-100">
+                                                        Ref: VGR-{booking.bookingId} · Booked {booking.bookingDate}
+                                                    </p>
                                                 </div>
                                             </div>
 
-                                            {/* Total cost column */}
-                                            <div className="text-right flex-shrink-0">
-                                                <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Total Cost</p>
-                                                <p className="text-2xl font-black text-gray-900 flex items-center justify-end">
-                                                    <IndianRupee className="w-5 h-5" />{grandTotal.toLocaleString('en-IN')}
+                                            <div className="text-right flex-shrink-0 bg-blue-50/50 px-6 py-4 rounded-3xl border border-blue-100">
+                                                <p className="text-[9px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Grand Total</p>
+                                                <p className="text-3xl font-black text-[#0A66C2] flex items-center justify-end tracking-tight">
+                                                    <IndianRupee className="w-6 h-6 mr-1" />{grandTotal.toLocaleString('en-IN')}
                                                 </p>
-                                                {isPendingSession && grandTotal > (booking.trip?.price || 0) && (
-                                                    <p className="text-[9px] text-gray-400 font-medium mt-0.5">incl. hotel, food & activities</p>
-                                                )}
                                             </div>
                                         </div>
 
-                                        {/* ── COST BREAKDOWN (for the session pending booking) ── */}
-                                        {isPendingSession && (
-                                            <div className="bg-gray-50 rounded-2xl p-5 mb-2 space-y-1.5">
-                                                <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mb-3">Cost Breakdown</p>
-                                                <div className="flex justify-between text-xs font-semibold text-gray-700">
-                                                    <span>✈️ Base Trip</span>
-                                                    <span className="font-black">₹{(booking.trip?.price || 0).toLocaleString('en-IN')}</span>
+                                        {/* ── COST BREAKDOWN (RECEIPT) ── */}
+                                        {(() => {
+                                            const extras = getTripExtras(booking.trip?.tripId);
+                                            const hasExtras = extras.hotel || extras.food.length > 0 || extras.activities.length > 0 || extras.transport;
+                                            
+                                            if (!hasExtras) return null;
+
+                                            return (
+                                                <div className="bg-gray-50 rounded-[2rem] p-8 mb-4 border border-gray-100 animate-in fade-in duration-500">
+                                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mb-6 flex items-center"><CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Plan & Cost Breakdown</p>
+                                                    
+                                                    <div className="space-y-4">
+                                                        {/* Base Trip */}
+                                                        <div className="flex justify-between items-center text-sm font-bold text-gray-800 pb-4 border-b border-gray-200 border-dashed">
+                                                            <span className="flex items-center"><Flag className="w-4 h-4 mr-2 text-gray-400" /> Base Trip Package</span>
+                                                            <span>₹{(booking.trip?.price || 0).toLocaleString('en-IN')}</span>
+                                                        </div>
+
+                                                        {/* Unique Hotel */}
+                                                        {extras.hotel && (
+                                                            <div className="flex justify-between items-center text-sm font-bold text-gray-800 pb-4 border-b border-gray-200 border-dashed">
+                                                                <span className="flex items-center"><BedDouble className="w-4 h-4 mr-2 text-blue-500" /> Hotel: {extras.hotel.hotelName}</span>
+                                                                <span className="text-blue-600">+₹{parseFloat(extras.hotel.costPerNight || 0).toLocaleString('en-IN')}</span>
+                                                            </div>
+                                                        )}
+
+                                                        {/* Unique Transport */}
+                                                        {extras.transport && (
+                                                            <div className="flex justify-between items-center text-sm font-bold text-gray-800 pb-4 border-b border-gray-200 border-dashed">
+                                                                <span className="flex items-center"><Car className="w-4 h-4 mr-2 text-emerald-500" /> Transport: {extras.transport.providerName}</span>
+                                                                <span className="text-emerald-600">+₹{parseFloat(extras.transport.cost || 0).toLocaleString('en-IN')}</span>
+                                                            </div>
+                                                        )}
+
+                                                        {/* Unique Food Items */}
+                                                        {extras.food.map(f => (
+                                                            <div key={f.foodId} className="flex justify-between items-center text-sm font-bold text-gray-800 pb-4 border-b border-gray-200 border-dashed">
+                                                                <span className="flex items-center"><UtensilsCrossed className="w-4 h-4 mr-2 text-orange-500" /> Dining: {f.restaurantName}</span>
+                                                                <span className="text-orange-600">+₹{parseFloat(f.cost || 0).toLocaleString('en-IN')}</span>
+                                                            </div>
+                                                        ))}
+
+                                                        {/* Unique Activities */}
+                                                        {extras.activities.map(a => (
+                                                            <div key={a.activityId} className="flex justify-between items-center text-sm font-bold text-gray-800">
+                                                                <span className="flex items-center"><Sparkles className="w-4 h-4 mr-2 text-indigo-500" /> Activity: {a.activityName}</span>
+                                                                <span className="text-indigo-600">+₹{parseFloat(a.costs || 0).toLocaleString('en-IN')}</span>
+                                                            </div>
+                                                        ))}
+                                                    </div>
                                                 </div>
-
-                                                {/* Hotel */}
-                                                {storedHotel ? (
-                                                    <div className="flex justify-between text-xs font-semibold text-blue-700">
-                                                        <span>🏨 {storedHotel.hotelName} · {storedHotel.city}</span>
-                                                        <span className="font-black">+₹{(storedHotel.totalHotelCost || 0).toLocaleString('en-IN')}</span>
-                                                    </div>
-                                                ) : (
-                                                    <div className="flex justify-between text-xs text-gray-400">
-                                                        <span>🏨 Hotel</span><span>Not selected</span>
-                                                    </div>
-                                                )}
-
-                                                {/* Food Items */}
-                                                {storedFood.length > 0 ? storedFood.map(f => (
-                                                    <div key={f.foodId} className="flex justify-between text-xs font-semibold text-orange-700">
-                                                        <span>🍽 {f.restaurantName} ({f.foodType})</span>
-                                                        <span className="font-black">+₹{(f.cost || 0).toLocaleString('en-IN')}</span>
-                                                    </div>
-                                                )) : (
-                                                    <div className="flex justify-between text-xs text-gray-400">
-                                                        <span>🍽 Food</span><span>Not selected</span>
-                                                    </div>
-                                                )}
-
-                                                {/* Activities */}
-                                                {storedActivities.length > 0 ? storedActivities.map(a => (
-                                                    <div key={a.activityId} className="flex justify-between text-xs font-semibold text-indigo-700">
-                                                        <span>🏔 {a.activityName} ({a.durationHours} hrs)</span>
-                                                        <span className="font-black">+₹{(a.costs || 0).toLocaleString('en-IN')}</span>
-                                                    </div>
-                                                )) : (
-                                                    <div className="flex justify-between text-xs text-gray-400">
-                                                        <span>🏔 Activities</span><span>Not selected</span>
-                                                    </div>
-                                                )}
-
-                                                {/* Total row */}
-                                                <div className="flex justify-between text-sm font-black text-gray-900 border-t border-gray-200 pt-2 mt-2">
-                                                    <span>Grand Total</span>
-                                                    <span className="text-[#0A66C2]">₹{grandTotal.toLocaleString('en-IN')}</span>
-                                                </div>
-                                            </div>
-                                        )}
+                                            );
+                                        })()}
                                     </div>
 
                                     {/* ── PAYMENT SECTION (PENDING ONLY) ── */}
                                     {isPending && (
-                                        <div className="border-t border-amber-100 bg-gradient-to-b from-amber-50/50 to-white">
+                                        <div className="border-t-2 border-gray-100 bg-white">
                                             {/* Toggle Header */}
                                             <button
                                                 onClick={() => setPS(booking.bookingId, { expanded: !ps.expanded })}
-                                                className="w-full flex items-center justify-between px-8 py-5 text-sm font-black text-amber-700 hover:bg-amber-50/50 transition-colors"
+                                                className={`w-full flex items-center justify-between px-10 py-6 text-sm font-black transition-colors ${ps.expanded ? 'text-gray-900 bg-gray-50' : 'text-[#0A66C2] hover:bg-blue-50/30'}`}
                                             >
-                                                <span className="flex items-center gap-2.5">
-                                                    <span className="w-7 h-7 bg-amber-100 rounded-lg flex items-center justify-center">
-                                                        <CreditCard className="w-4 h-4 text-amber-600" />
+                                                <span className="flex items-center gap-3">
+                                                    <span className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${ps.expanded ? 'bg-[#0A66C2] text-white' : 'bg-blue-100 text-[#0A66C2]'}`}>
+                                                        <CreditCard className="w-5 h-5" />
                                                     </span>
-                                                    Complete Payment · <span className="text-gray-900">₹{grandTotal.toLocaleString('en-IN')}</span>
+                                                    Step 7: Complete Payment 
                                                 </span>
-                                                <div className={`flex items-center gap-2 text-[10px] font-black uppercase tracking-widest transition-colors ${ps.expanded ? 'text-amber-600' : 'text-gray-400'}`}>
-                                                    {ps.expanded ? 'Hide' : 'Pay Now'}
-                                                    {ps.expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                                                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest opacity-60">
+                                                    {ps.expanded ? 'Hide Form' : 'Proceed to Checkout'}
+                                                    {ps.expanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
                                                 </div>
                                             </button>
 
                                             {/* Expanded Payment Form */}
                                             {ps.expanded && (
-                                                <div className="px-8 pb-8 space-y-5">
+                                                <div className="px-10 pb-10 pt-4 space-y-8 bg-gray-50 border-t border-gray-100">
                                                     {/* Method Selector */}
                                                     <div>
-                                                        <p className="text-[9px] font-black uppercase tracking-[0.2em] text-gray-400 mb-3">Select Payment Method</p>
-                                                        <div className="grid grid-cols-3 gap-3">
+                                                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-4">Payment Method</p>
+                                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                                             {[
-                                                                { id: 'upi', label: 'UPI / QR', icon: <Wallet className="w-5 h-5" /> },
-                                                                { id: 'card', label: 'Credit Card', icon: <CreditCard className="w-5 h-5" /> },
-                                                                { id: 'bank', label: 'Net Banking', icon: <Building2 className="w-5 h-5" /> },
+                                                                { id: 'card', label: 'Credit Card', icon: <CreditCard className="w-6 h-6" /> },
+                                                                { id: 'upi', label: 'UPI / QR', icon: <Wallet className="w-6 h-6" /> },
+                                                                { id: 'bank', label: 'Net Banking', icon: <Building2 className="w-6 h-6" /> },
                                                             ].map(method => (
                                                                 <button
                                                                     key={method.id}
                                                                     onClick={() => setPS(booking.bookingId, { method: method.id })}
-                                                                    className={`flex flex-col items-center gap-2 p-4 rounded-2xl border-2 transition-all font-bold text-xs ${
+                                                                    className={`flex items-center gap-4 p-5 rounded-2xl border-2 transition-all font-bold ${
                                                                         ps.method === method.id
-                                                                        ? 'border-[#0A66C2] bg-blue-50 text-[#0A66C2] shadow-md shadow-blue-100'
-                                                                        : 'border-gray-100 bg-white text-gray-400 hover:border-gray-200'
+                                                                        ? 'border-[#0A66C2] bg-white text-[#0A66C2] shadow-lg shadow-blue-100/50'
+                                                                        : 'border-gray-200 bg-white text-gray-500 hover:border-blue-200 hover:bg-blue-50/30'
                                                                     }`}
                                                                 >
                                                                     {method.icon}
-                                                                    <span className="text-[10px] font-black uppercase tracking-widest">{method.label}</span>
+                                                                    <span className="text-sm font-black tracking-tight">{method.label}</span>
                                                                 </button>
                                                             ))}
                                                         </div>
                                                     </div>
 
-                                                    {/* UPI Method */}
-                                                    {ps.method === 'upi' && (
-                                                        <div className="space-y-4">
-                                                            <div>
-                                                                <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mb-2">Enter UPI ID</p>
-                                                                <input
-                                                                    type="text"
-                                                                    value={ps.upiId}
-                                                                    onChange={e => setPS(booking.bookingId, { upiId: e.target.value })}
-                                                                    placeholder="yourname@upi"
-                                                                    className="w-full border-2 border-gray-100 rounded-2xl px-5 py-3.5 text-sm font-semibold text-gray-800 placeholder-gray-300 focus:outline-none focus:border-[#0A66C2] transition-colors"
-                                                                />
+                                                    {/* Card Method (Default Focus) */}
+                                                    {ps.method === 'card' && (
+                                                        <div className="bg-gray-900 rounded-3xl p-8 text-white relative overflow-hidden shadow-xl">
+                                                            <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full blur-[3rem] -translate-x-10 -translate-y-10"></div>
+                                                            <div className="flex justify-between items-start mb-10 relative z-10">
+                                                                <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-50">Voyager Corporate Card</p>
+                                                                <CreditCard className="w-8 h-8 opacity-40" />
                                                             </div>
-                                                            {/* Demo QR Code */}
-                                                            <div className="flex flex-col items-center bg-gray-50 rounded-2xl p-6 border border-gray-100">
-                                                                <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mb-4">Scan to Pay · Demo QR</p>
-                                                                <div className="w-40 h-40 bg-white rounded-xl border-2 border-gray-200 p-3 shadow-sm flex flex-col gap-1">
-                                                                    {/* QR rows — alternating block pattern */}
-                                                                    {[
-                                                                        [1,1,1,1,1,1,1,0,1,0,0,1,0,1,1,1,1,1,1,1],
-                                                                        [1,0,0,0,0,0,1,0,0,1,1,0,0,1,0,0,0,0,0,1],
-                                                                        [1,0,1,1,1,0,1,0,1,0,1,0,1,1,0,1,1,1,0,1],
-                                                                        [1,0,1,1,1,0,1,0,0,1,0,1,0,1,0,1,1,1,0,1],
-                                                                        [1,0,1,1,1,0,1,0,1,1,1,0,1,1,0,1,1,1,0,1],
-                                                                        [1,0,0,0,0,0,1,0,0,0,1,1,0,1,0,0,0,0,0,1],
-                                                                        [1,1,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,1,1,1],
-                                                                        [0,0,0,0,0,0,0,0,1,1,0,1,0,0,0,0,0,0,0,0],
-                                                                        [1,0,1,1,0,1,1,1,0,0,1,0,1,1,0,1,0,1,1,0],
-                                                                        [0,1,0,0,1,0,0,0,1,0,0,1,0,0,1,0,1,0,0,1],
-                                                                        [0,0,0,0,0,0,0,0,1,0,1,0,0,1,0,0,1,0,1,0],
-                                                                        [0,0,0,0,0,0,0,0,0,1,0,1,1,0,1,1,0,1,0,1],
-                                                                        [1,1,1,1,1,1,1,0,1,0,0,0,1,0,1,0,1,0,1,0],
-                                                                        [1,0,0,0,0,0,1,0,0,1,1,1,0,1,0,0,0,1,0,1],
-                                                                        [1,0,1,1,1,0,1,0,1,0,1,0,1,0,1,1,0,0,1,0],
-                                                                        [1,0,1,1,1,0,1,0,0,1,0,1,0,1,0,0,1,1,0,1],
-                                                                        [1,0,1,1,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],
-                                                                        [1,0,0,0,0,0,1,0,0,1,0,1,0,1,0,1,0,1,0,1],
-                                                                        [1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,0,1,0,1,0],
-                                                                        [0,0,0,0,0,0,0,0,0,1,0,1,0,1,0,1,0,1,0,1],
-                                                                    ].map((row, ri) => (
-                                                                        <div key={ri} className="flex gap-[1px] flex-1">
-                                                                            {row.map((cell, ci) => (
-                                                                                <div key={ci} className={`flex-1 rounded-[1px] ${cell ? 'bg-gray-900' : 'bg-white'}`} />
-                                                                            ))}
-                                                                        </div>
-                                                                    ))}
+                                                            <p className="text-3xl font-black tracking-[0.2em] mb-8 font-mono opacity-80 relative z-10">4111 1111 1111 1111</p>
+                                                            <div className="flex justify-between items-end relative z-10">
+                                                                <div>
+                                                                    <p className="text-[9px] opacity-50 uppercase tracking-widest mb-2 border-b border-white/20 pb-1">Card Holder</p>
+                                                                    <p className="text-lg font-black uppercase">{user.fullName}</p>
                                                                 </div>
-                                                                <p className="text-[10px] font-bold text-gray-500 mt-3">Open any UPI app & scan</p>
-                                                                <p className="text-[9px] text-gray-400 italic">Demo QR — no real charge</p>
+                                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 bg-white/10 px-3 py-1 rounded-full">Test Environment</p>
                                                             </div>
                                                         </div>
                                                     )}
 
-                                                    {/* Card Method */}
-                                                    {ps.method === 'card' && (
-                                                        <div className="bg-gradient-to-r from-gray-800 to-[#0A66C2] rounded-2xl p-6 text-white">
-                                                            <div className="flex justify-between items-start mb-8">
-                                                                <p className="text-[9px] font-black uppercase tracking-widest opacity-60">Voyager Card</p>
-                                                                <CreditCard className="w-6 h-6 opacity-40" />
+                                                    {/* UPI Method */}
+                                                    {ps.method === 'upi' && (
+                                                        <div className="flex flex-col md:flex-row gap-6">
+                                                            <div className="flex-1 bg-white p-8 rounded-3xl border-2 border-gray-100">
+                                                                <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-4 border-b border-gray-100 pb-3">Enter Virtual Payment Address</p>
+                                                                <input
+                                                                    type="text"
+                                                                    value={ps.upiId}
+                                                                    onChange={e => setPS(booking.bookingId, { upiId: e.target.value })}
+                                                                    placeholder="e.g. name@okhdfc"
+                                                                    className="w-full border-2 border-gray-200 rounded-2xl px-6 py-4 text-sm font-semibold text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#0A66C2] focus:ring-4 focus:ring-blue-50 transition-all mb-4"
+                                                                />
+                                                                <p className="text-xs text-gray-400 font-medium">A payment request will be sent to your UPI app.</p>
                                                             </div>
-                                                            <p className="text-xl font-black tracking-[0.25em] mb-6">•••• •••• •••• ••••</p>
-                                                            <div className="flex justify-between items-end">
-                                                                <div>
-                                                                    <p className="text-[8px] opacity-50 uppercase tracking-widest mb-1">Card Holder</p>
-                                                                    <p className="text-sm font-black">{user.fullName}</p>
+                                                            <div className="w-full md:w-56 bg-white p-6 rounded-3xl border-2 border-gray-100 flex flex-col items-center text-center">
+                                                                <div className="w-32 h-32 bg-gray-100 rounded-xl mb-4 border border-gray-200">
+                                                                    {/* Fake QR pattern */}
+                                                                    <div className="w-full h-full p-2 grid grid-cols-4 grid-rows-4 gap-1">
+                                                                        {[...Array(16)].map((_, i) => <div key={i} className={`rounded-sm ${Math.random() > 0.4 ? 'bg-gray-800' : 'bg-transparent'}`} />)}
+                                                                    </div>
                                                                 </div>
-                                                                <p className="text-[9px] font-black uppercase tracking-widest opacity-40">Demo Mode</p>
+                                                                <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Scan to Pay</p>
                                                             </div>
                                                         </div>
                                                     )}
 
                                                     {/* Net Banking */}
                                                     {ps.method === 'bank' && (
-                                                        <div className="bg-blue-50 rounded-2xl p-5 border border-blue-100 text-center">
-                                                            <Building2 className="w-10 h-10 text-blue-300 mx-auto mb-3" />
-                                                            <p className="text-sm font-black text-gray-700 mb-1">Net Banking (Demo)</p>
-                                                            <p className="text-xs text-gray-400">Click "Complete Payment" to simulate bank transfer approval</p>
+                                                        <div className="bg-white rounded-3xl p-10 border-2 border-gray-100 text-center">
+                                                            <Building2 className="w-12 h-12 text-[#0A66C2] mx-auto mb-4" />
+                                                            <p className="text-lg font-black text-gray-900 mb-2">Net Banking Portal</p>
+                                                            <p className="text-sm text-gray-500 max-w-sm mx-auto">You will be securely redirected to your bank's portal upon checkout.</p>
                                                         </div>
                                                     )}
 
                                                     {/* Error */}
                                                     {ps.error && (
-                                                        <div className="flex items-start gap-3 bg-red-50 border border-red-100 px-5 py-4 rounded-2xl">
-                                                            <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
-                                                            <p className="text-xs font-bold text-red-600">{ps.error}</p>
+                                                        <div className="flex items-start gap-3 bg-red-50 border-l-4 border-red-500 px-6 py-5 rounded-r-2xl m-2">
+                                                            <AlertCircle className="w-5 h-5 text-red-500 shrink-0" />
+                                                            <p className="text-sm font-bold text-red-700 leading-relaxed">{ps.error}</p>
                                                         </div>
                                                     )}
 
-                                                    {/* Summary + Pay Button */}
-                                                    <div className="bg-gray-900 rounded-2xl p-6 flex items-center justify-between">
-                                                        <div>
-                                                            <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">Amount to Pay</p>
-                                                            <p className="text-2xl font-black text-white flex items-center gap-0.5">
-                                                                <IndianRupee className="w-5 h-5" />{grandTotal.toLocaleString('en-IN')}
-                                                            </p>
-                                                        </div>
-                                                        <button
-                                                            onClick={() => handleCompletePayment(booking)}
-                                                            disabled={ps.processing}
-                                                            className="bg-[#0A66C2] hover:bg-blue-500 text-white px-8 py-4 rounded-xl font-black text-[11px] uppercase tracking-[0.15em] transition-all flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed shadow-lg shadow-blue-900/30"
-                                                        >
-                                                            {ps.processing
-                                                                ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</>
-                                                                : <><CheckCircle2 className="w-4 h-4" /> Complete Payment</>
-                                                            }
-                                                        </button>
-                                                    </div>
+                                                    {/* Checkout Button */}
+                                                    <button
+                                                        onClick={() => handleCompletePayment(booking)}
+                                                        disabled={ps.processing}
+                                                        className="w-full bg-[#0A66C2] hover:bg-[#004182] text-white px-8 py-5 rounded-2xl font-black text-xs uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-3 disabled:opacity-60 disabled:cursor-not-allowed shadow-xl shadow-blue-200 hover:shadow-2xl hover:shadow-blue-300"
+                                                    >
+                                                        {ps.processing
+                                                            ? <><Loader2 className="w-5 h-5 animate-spin" /> Authorizing Payment...</>
+                                                            : <>Confirm & Pay ₹{grandTotal.toLocaleString('en-IN')} <ChevronRight className="w-5 h-5" /></>
+                                                        }
+                                                    </button>
                                                 </div>
                                             )}
                                         </div>
@@ -433,12 +468,12 @@ const DashboardHome = () => {
 
                                     {/* ── CONFIRMED FOOTER ── */}
                                     {!isPending && (
-                                        <div className="border-t border-emerald-100 bg-emerald-50/40 px-8 py-4 flex items-center justify-between">
+                                        <div className="bg-gradient-to-r from-emerald-50 to-green-50/30 px-10 py-5 flex items-center justify-between border-t border-emerald-100">
                                             <div className="flex items-center gap-3">
-                                                <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                                                <p className="text-sm font-black text-emerald-700">Payment Complete · Trip Confirmed!</p>
+                                                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                                                <p className="text-sm font-black text-emerald-800">Trip Confirmed & Paid</p>
                                             </div>
-                                            <p className="text-[10px] font-bold text-gray-400">Booking #VGR-{booking.bookingId}</p>
+                                            <button className="text-[10px] font-black uppercase tracking-widest text-emerald-600 hover:underline">Download Itinerary</button>
                                         </div>
                                     )}
                                 </div>

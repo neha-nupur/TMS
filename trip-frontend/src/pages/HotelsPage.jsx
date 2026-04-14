@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { 
   MapPin, Star, CalendarDays, IndianRupee, Search, 
-  ChevronDown, Filter, Building
+  ChevronDown, Filter, Building, CheckCircle2, Plus
 } from 'lucide-react';
 import { fetchHotels } from '../services/api';
+import Footer from '../components/Footer';
 
 const HERO_IMAGE = 'https://images.unsplash.com/photo-1542314831-c6a4d1409e50?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80';
 
@@ -23,6 +24,39 @@ const HotelsPage = () => {
   const [error, setError] = useState(null);
   
   const location = useLocation();
+  const { tripId: routeTripId } = useParams();
+
+  const [selectedHotels, setSelectedHotels] = useState(() => {
+    try {
+      const saved = localStorage.getItem("selectedHotels");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const handleAddHotel = (hotel) => {
+    const isSelected = selectedHotels.some(h => h.hotelId === hotel.hotelId);
+    if (!isSelected) {
+      const newHotel = {
+        hotelId: hotel.hotelId,
+        hotelName: hotel.hotelName,
+        city: hotel.city,
+        costPerNight: hotel.costPerNight,
+        totalHotelCost: hotel.totalHotelCost,
+        totalDays: hotel.totalDays,
+        starRating: hotel.starRating,
+        tripId: hotel.trip?.tripId
+      };
+      const updated = [...selectedHotels, newHotel];
+      setSelectedHotels(updated);
+      localStorage.setItem("selectedHotels", JSON.stringify(updated));
+    }
+  };
+
+  const isHotelSelected = (hotelId) => {
+    return selectedHotels.some(h => h.hotelId === hotelId);
+  };
 
   // Temporary State (Pending Search Click)
   const [filters, setFilters] = useState({
@@ -140,8 +174,13 @@ const HotelsPage = () => {
       result.sort((a, b) => (b.starRating || 0) - (a.starRating || 0));
     }
 
+    // Trip ID Filter
+    if (routeTripId && !isNaN(routeTripId)) {
+      result = result.filter(h => h.trip?.tripId?.toString() === routeTripId.toString());
+    }
+
     return result;
-  }, [hotels, appliedFilters]);
+  }, [hotels, appliedFilters, routeTripId]);
 
   // Handle Reset Features
   const clearFilters = () => {
@@ -330,7 +369,12 @@ const HotelsPage = () => {
         {processedHotels.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {processedHotels.map((hotel) => (
-              <HotelCard key={hotel.hotelId} hotel={hotel} />
+              <HotelCard 
+                key={hotel.hotelId} 
+                hotel={hotel} 
+                isSelected={isHotelSelected(hotel.hotelId)}
+                onAdd={() => handleAddHotel(hotel)}
+              />
             ))}
           </div>
         ) : (
@@ -348,12 +392,13 @@ const HotelsPage = () => {
         )}
 
       </div>
+      <Footer />
     </div>
   );
 };
 
 // --- Sub-component: Hotel Card ---
-const HotelCard = ({ hotel }) => {
+const HotelCard = ({ hotel, isSelected, onAdd }) => {
   const rating = Math.round(hotel.starRating || 0);
   
   // Safely parse pricing into proper Number references before display
@@ -372,6 +417,7 @@ const HotelCard = ({ hotel }) => {
           src={displayImage} 
           alt={hotel.hotelName} 
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
+          onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1566073171526-873130284fcd?q=80&w=800'; }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-gray-900/40 to-transparent"></div>
         
@@ -384,11 +430,19 @@ const HotelCard = ({ hotel }) => {
         )}
 
         {/* Trip Indicator (if linked to a specific trip) */}
-        {hotel.trip && hotel.trip.title && (
+        {hotel.trip && hotel.trip.title && !isSelected && (
           <div className="absolute top-4 left-4 bg-gray-900/80 backdrop-blur-md px-3 py-1.5 rounded-full">
             <span className="text-[10px] font-bold text-white uppercase tracking-widest truncate max-w-[150px] inline-block">
               {hotel.trip.title}
             </span>
+          </div>
+        )}
+
+        {/* Added Badge */}
+        {isSelected && (
+          <div className="absolute top-4 left-4 bg-green-500 text-white px-3 py-1.5 rounded-full flex items-center shadow-md">
+            <CheckCircle2 className="w-3 h-3 mr-1" />
+            <span className="text-[10px] font-black uppercase tracking-widest">Added</span>
           </div>
         )}
       </div>
@@ -430,7 +484,7 @@ const HotelCard = ({ hotel }) => {
         </div>
 
         {/* Footer Area */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between mt-auto">
           <div>
             <p className="text-[10px] uppercase font-bold tracking-widest text-[#0A66C2] mb-0.5">Total Cost</p>
             <p className="text-2xl font-black text-gray-900 flex items-center tracking-tight">
@@ -439,12 +493,25 @@ const HotelCard = ({ hotel }) => {
             </p>
           </div>
           
-          <Link 
-            to={`/hotel/${hotel.hotelId}`} 
-            className="px-5 py-2.5 bg-gray-100 hover:bg-[#0A66C2] text-gray-700 hover:text-white rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-300 border border-gray-200"
-          >
-            View Details
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link 
+              to={`/hotel/${hotel.hotelId}`} 
+              className="px-5 py-2.5 bg-gray-100 hover:bg-[#0A66C2] text-gray-700 hover:text-white rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-300 border border-gray-200"
+            >
+              Details
+            </Link>
+            <button
+              onClick={onAdd}
+              disabled={isSelected}
+              className={`p-2.5 rounded-xl border flex items-center justify-center transition-colors ${
+                isSelected 
+                  ? 'border-green-500 bg-green-50 text-green-600'
+                  : 'border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+              }`}
+            >
+              {isSelected ? <CheckCircle2 className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            </button>
+          </div>
         </div>
 
       </div>

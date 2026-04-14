@@ -13,14 +13,32 @@ const Login = () => {
         setError(null);
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         
-        // Retrieve the simulated user from Signup
+        try {
+            // First, try importing the API to check real backend users
+            const { fetchUsers } = await import('../services/api');
+            const users = await fetchUsers();
+            
+            // Check if the email exists in the real database
+            const dbUser = users.find(u => u.email === credentials.email);
+            
+            if (dbUser) {
+                // If the user exists in the database, log them in!
+                // Since this is a prototype and the backend doesn't store passwords,
+                // we simulate auth success if the email is found.
+                localStorage.setItem('loggedInUser', JSON.stringify(dbUser));
+                navigate('/dashboard');
+                return;
+            }
+        } catch (err) {
+            console.warn('Backend user check failed, falling back to local simulation:', err);
+        }
+
+        // Retrieve the simulated user from Signup sequence if DB check failed or no match
         const registeredUser = JSON.parse(localStorage.getItem('registeredUser'));
         
-        // For development/demo, allow any login if signup wasn't done
-        // In a real app, this would be an API call to Spring Boot
         if (registeredUser && credentials.email === registeredUser.email && credentials.password === registeredUser.password) {
             localStorage.setItem('loggedInUser', JSON.stringify(registeredUser));
             navigate('/dashboard');

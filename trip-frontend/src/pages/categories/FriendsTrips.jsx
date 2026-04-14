@@ -17,7 +17,8 @@ const FriendsTrips = () => {
       setError(null);
       const data = await fetchTrips();
       // Filter logic
-      const friendsOriented = data.filter(trip => 
+      const friendsOriented = data.filter(trip =>
+        ['college', 'adventure', 'nature', 'honeymoon'].includes(trip.tripType?.toLowerCase()) ||
         trip.tripTitle?.toLowerCase().includes('friend') ||
         trip.tripTitle?.toLowerCase().includes('squad') ||
         trip.suitableAgeGroup?.toLowerCase().includes('adult') ||

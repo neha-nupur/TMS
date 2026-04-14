@@ -60,12 +60,6 @@ const DashboardLayout = ({ children }) => {
                                 <UserIcon size={20} className="relative z-10" />
                                 <div className="absolute inset-0 bg-blue-600/10 scale-0 group-hover:scale-100 transition-transform duration-500 rounded-full"></div>
                             </div>
-                            <button 
-                                onClick={handleLogout}
-                                className="ml-2 flex items-center gap-1.5 text-[11px] font-black text-gray-400 uppercase tracking-widest hover:text-red-500 transition-colors"
-                            >
-                                <LogOut size={14} /> Logout
-                            </button>
                         </div>
                     </div>
                 </header>
