@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useNavigate } from 'react-router-dom';
 import { 
   MapPin, Star, CalendarDays, IndianRupee, Search, 
   ChevronDown, Filter, Building, CheckCircle2, Plus
 } from 'lucide-react';
-import { fetchHotels } from '../services/api';
+import { fetchHotels, createBooking } from '../services/api';
 import Footer from '../components/Footer';
 
 const HERO_IMAGE = 'https://images.unsplash.com/photo-1542314831-c6a4d1409e50?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80';
@@ -24,6 +24,7 @@ const HotelsPage = () => {
   const [error, setError] = useState(null);
   
   const location = useLocation();
+  const navigate = useNavigate();
   const { tripId: routeTripId } = useParams();
 
   const [selectedHotels, setSelectedHotels] = useState(() => {
@@ -35,22 +36,36 @@ const HotelsPage = () => {
     }
   });
 
-  const handleAddHotel = (hotel) => {
-    const isSelected = selectedHotels.some(h => h.hotelId === hotel.hotelId);
-    if (!isSelected) {
-      const newHotel = {
-        hotelId: hotel.hotelId,
-        hotelName: hotel.hotelName,
-        city: hotel.city,
-        costPerNight: hotel.costPerNight,
-        totalHotelCost: hotel.totalHotelCost,
-        totalDays: hotel.totalDays,
-        starRating: hotel.starRating,
-        tripId: hotel.trip?.tripId
-      };
-      const updated = [...selectedHotels, newHotel];
-      setSelectedHotels(updated);
-      localStorage.setItem("selectedHotels", JSON.stringify(updated));
+  const handleAddHotel = async (hotel) => {
+    const userData = localStorage.getItem('loggedInUser');
+    if (!userData) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const user = JSON.parse(userData);
+      const rawId = parseInt(user.userId);
+      const safeId = (!rawId || rawId <= 0 || rawId === 9999) ? 1 : rawId;
+      
+      // Create a booking for the trip this hotel belongs to
+      const tripId = hotel.trip?.tripId || 1; // Fallback to trip 1 if missing
+      
+      const res = await createBooking({
+        user: { userId: safeId },
+        trip: { tripId: tripId },
+        bookingDate: new Date().toISOString().split('T')[0],
+        bookingStatus: 'PENDING'
+      });
+
+      if (res?.bookingId) {
+        localStorage.setItem('pendingBookingId', res.bookingId);
+        // Pre-select this hotel in localStorage for CustomizeTrip to pick up
+        localStorage.setItem('selectedHotel', JSON.stringify(hotel));
+        navigate(`/customize-trip/${tripId}`);
+      }
+    } catch (err) {
+      console.error('Individual hotel booking failed:', err);
     }
   };
 
@@ -503,13 +518,13 @@ const HotelCard = ({ hotel, isSelected, onAdd }) => {
             <button
               onClick={onAdd}
               disabled={isSelected}
-              className={`p-2.5 rounded-xl border flex items-center justify-center transition-colors ${
+              className={`px-5 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${
                 isSelected 
-                  ? 'border-green-500 bg-green-50 text-green-600'
-                  : 'border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                  ? 'bg-green-50 text-green-600 cursor-default border-green-200'
+                  : 'bg-gray-900 text-white hover:bg-[#0A66C2] shadow-lg shadow-gray-200 hover:shadow-blue-100 active:scale-95'
               }`}
             >
-              {isSelected ? <CheckCircle2 className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              {isSelected ? 'Added' : 'Book Now'}
             </button>
           </div>
         </div>

@@ -1,13 +1,45 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { fetchHotels } from '../services/api';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { fetchHotels, createBooking } from '../services/api';
 import { ArrowLeft, MapPin, Building, CalendarDays, Star, IndianRupee } from 'lucide-react';
 
 const HotelDetail = () => {
   const { hotelId } = useParams();
+  const navigate = useNavigate();
   const [hotel, setHotel] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const handleBookNow = async () => {
+    const userData = localStorage.getItem('loggedInUser');
+    if (!userData) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const user = JSON.parse(userData);
+      const rawId = parseInt(user.userId);
+      const safeId = (!rawId || rawId <= 0 || rawId === 9999) ? 1 : rawId;
+      
+      const tripId = hotel.trip?.tripId || 1;
+      
+      const res = await createBooking({
+        user: { userId: safeId },
+        trip: { tripId: tripId },
+        bookingDate: new Date().toISOString().split('T')[0],
+        bookingStatus: 'PENDING'
+      });
+
+      if (res?.bookingId) {
+        localStorage.setItem('pendingBookingId', res.bookingId);
+        localStorage.setItem('selectedHotel', JSON.stringify(hotel));
+        navigate(`/customize-trip/${tripId}`);
+      }
+    } catch (err) {
+      console.error('Hotel booking failed:', err);
+    }
+  };
 
   useEffect(() => {
     const loadHotel = async () => {
@@ -99,13 +131,20 @@ const HotelDetail = () => {
 
             <hr className="border-gray-100 my-8"/>
 
-            <div className="prose prose-lg text-gray-600 font-medium max-w-none">
+            <div className="prose prose-lg text-gray-600 font-medium max-w-none mb-10">
               <h3 className="text-xl font-bold text-gray-900 mb-4">About the Property</h3>
               <p className="leading-relaxed">
                 Enjoy premium hospitality at {hotel.hotelName}, featuring world-class amenities right in the heart of {hotel.city || 'your destination'}. 
                 Experience a blend of comfort, elegance, and outstanding service. Contact our concierge to verify availability and special arrangements.
               </p>
             </div>
+
+            <button 
+              onClick={handleBookNow}
+              className="w-full bg-[#0A66C2] hover:bg-blue-700 text-white px-8 py-5 rounded-[2rem] font-black uppercase tracking-[0.2em] transition-all shadow-xl shadow-blue-100 flex items-center justify-center gap-3"
+            >
+              Book This Stay Now
+            </button>
             
         </div>
       </div>

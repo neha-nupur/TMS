@@ -1,20 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import Footer from '../components/Footer';
-import axios from 'axios';
+import { fetchActivities, createBooking } from '../services/api';
 import { 
   MapPin, Clock, ArrowRight, Search, 
   Map, Filter, CalendarDays, Plus, PlusCircle, CheckCircle2
 } from 'lucide-react';
 
-const API_BASE_URL = 'http://localhost:8080/api';
+const API_BASE_URL = '/api';
 
 const ActivitiesPage = () => {
   const [activities, setActivities] = useState([]);
   const [filteredActivities, setFilteredActivities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const { type: routeParam } = useParams(); // Using the :type param from App.jsx, could be category or tripId
+  const navigate = useNavigate();
+  const { type: routeParam } = useParams();
 
   // Selected State
   const [selectedActivities, setSelectedActivities] = useState(() => {
@@ -40,11 +41,10 @@ const ActivitiesPage = () => {
   ];
 
   useEffect(() => {
-    const fetchActivities = async () => {
+    const loadActivities = async () => {
       try {
-        const response = await axios.get(`${API_BASE_URL}/activities`);
-        // Filter out bad null activities just in case
-        const validActivities = response.data.filter(a => a);
+        const data = await fetchActivities();
+        const validActivities = data.filter(a => a);
         setActivities(validActivities);
         setFilteredActivities(validActivities);
         setLoading(false);
@@ -55,7 +55,7 @@ const ActivitiesPage = () => {
       }
     };
 
-    fetchActivities();
+    loadActivities();
   }, []);
 
   // Filter effect
@@ -94,20 +94,39 @@ const ActivitiesPage = () => {
     setFilteredActivities(result);
   }, [activities, activeCategory, locationFilter, priceRange, routeParam]);
 
-  const handleAddActivity = (activity) => {
-    const isSelected = selectedActivities.some(a => a.activityId === activity.activityId);
-    if (!isSelected) {
-      const newActivity = {
-        activityId: activity.activityId,
-        activityName: activity.activityName,
-        costs: activity.costs,
-        durationHours: activity.durationHours,
-        location: activity.location,
-        tripId: activity.trip?.tripId
-      };
-      const updated = [...selectedActivities, newActivity];
-      setSelectedActivities(updated);
-      localStorage.setItem("selectedActivities", JSON.stringify(updated));
+  const handleAddActivity = async (activity) => {
+    const userData = localStorage.getItem('loggedInUser');
+    if (!userData) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const user = JSON.parse(userData);
+      const rawId = parseInt(user.userId);
+      const safeId = (!rawId || rawId <= 0 || rawId === 9999) ? 1 : rawId;
+      
+      const tripId = activity.trip?.tripId || 1;
+      
+      const res = await createBooking({
+        user: { userId: safeId },
+        trip: { tripId: tripId },
+        bookingDate: new Date().toISOString().split('T')[0],
+        bookingStatus: 'PENDING'
+      });
+
+      if (res?.bookingId) {
+        localStorage.setItem('pendingBookingId', res.bookingId);
+        // Add this activity to selected activities in localStorage
+        const saved = localStorage.getItem("selectedActivities");
+        const existing = saved ? JSON.parse(saved) : [];
+        if (!existing.some(a => a.activityId === activity.activityId)) {
+          localStorage.setItem("selectedActivities", JSON.stringify([...existing, activity]));
+        }
+        navigate(`/customize-trip/${tripId}`);
+      }
+    } catch (err) {
+      console.error('Individual activity booking failed:', err);
     }
   };
 
@@ -346,17 +365,13 @@ const ActivitiesPage = () => {
                     <button 
                       onClick={() => handleAddActivity(activity)}
                       disabled={isActivitySelected(activity.activityId)}
-                      className={`px-4 border rounded-xl flex items-center justify-center transition-colors min-w-[3rem] ${
+                      className={`flex-[0.8] py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
                         isActivitySelected(activity.activityId)
-                         ? 'border-green-500 bg-green-50 text-green-600'
-                         : 'border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                         ? 'bg-green-50 text-green-600 cursor-default'
+                         : 'bg-gray-900 text-white hover:bg-[#0A66C2] shadow-lg shadow-gray-200 hover:shadow-blue-100'
                       }`}
                     >
-                      {isActivitySelected(activity.activityId) ? (
-                        <CheckCircle2 className="w-5 h-5" />
-                      ) : (
-                        <Plus className="w-5 h-5" />
-                      )}
+                      {isActivitySelected(activity.activityId) ? 'Added' : 'Book Experience'}
                     </button>
                   </div>
 

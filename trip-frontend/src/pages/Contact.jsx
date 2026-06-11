@@ -12,7 +12,7 @@ const Contact = () => {
     setStatus('loading');
     setErrMsg('');
     try {
-        await axios.post('http://localhost:8080/api/contact', formData);
+        await axios.post('/api/contact', formData);
         setStatus('success');
         setTimeout(() => {
             setStatus('idle');

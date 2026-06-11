@@ -1,36 +1,68 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import axios from 'axios';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { fetchActivities, createBooking } from '../services/api';
 import { ArrowLeft, MapPin, Clock, CalendarDays, CheckCircle2 } from 'lucide-react';
-
-const API_BASE_URL = 'http://localhost:8080/api';
 
 const ActivityDetail = () => {
   const { activityId } = useParams();
+  const navigate = useNavigate();
   const [activity, setActivity] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const handleBookNow = async () => {
+    const userData = localStorage.getItem('loggedInUser');
+    if (!userData) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const user = JSON.parse(userData);
+      const rawId = parseInt(user.userId);
+      const safeId = (!rawId || rawId <= 0 || rawId === 9999) ? 1 : rawId;
+      
+      const tripId = activity.trip?.tripId || 1;
+      
+      const res = await createBooking({
+        user: { userId: safeId },
+        trip: { tripId: tripId },
+        bookingDate: new Date().toISOString().split('T')[0],
+        bookingStatus: 'PENDING'
+      });
+
+      if (res?.bookingId) {
+        localStorage.setItem('pendingBookingId', res.bookingId);
+        const saved = localStorage.getItem("selectedActivities");
+        const existing = saved ? JSON.parse(saved) : [];
+        if (!existing.some(a => a.activityId === activity.activityId)) {
+          localStorage.setItem("selectedActivities", JSON.stringify([...existing, activity]));
+        }
+        navigate(`/customize-trip/${tripId}`);
+      }
+    } catch (err) {
+      console.error('Activity booking failed:', err);
+    }
+  };
+
   useEffect(() => {
-    const fetchActivity = async () => {
+    const loadActivity = async () => {
       try {
-        const response = await axios.get(`${API_BASE_URL}/activities`);
-        // Find specific activity from the list since we might not have a findById endpoint configured if we don't know it. 
-        // We know /activities returns all.
-        const found = response.data.find(a => a?.activityId?.toString() === activityId);
+        const data = await fetchActivities();
+        const found = data.find(a => a?.activityId?.toString() === activityId);
         if (found) {
           setActivity(found);
         } else {
           setError('Activity not found');
         }
-        setLoading(false);
       } catch (err) {
         console.error('Error fetching activity:', err);
         setError('Failed to load activity details.');
+      } finally {
         setLoading(false);
       }
     };
-    fetchActivity();
+    loadActivity();
   }, [activityId]);
 
   const formatCurrency = (amount) => {
@@ -89,20 +121,20 @@ const ActivityDetail = () => {
 
             <hr className="border-gray-100 my-8"/>
 
-            <div className="prose prose-lg text-gray-600 font-medium max-w-none">
+            <div className="prose prose-lg text-gray-600 font-medium max-w-none mb-10">
               <h3 className="text-xl font-bold text-gray-900 mb-4">About this experience</h3>
               <p className="leading-relaxed">
                 {activity.notes || 'An unforgettable experience waiting to be discovered. Please contact us for more details and secure your spot today!'}
               </p>
             </div>
             
-            <div className="mt-12 flex gap-4">
-               {/* Note: In a real flow, you might have another "Add to Trip" here but the instructions mainly focused on the Activities page. We can just keep a simple layout */}
-               <Link to="/activities" className="bg-gray-100 text-gray-700 px-8 py-4 rounded-xl font-bold hover:bg-gray-200 transition-colors">
-                 Return
-               </Link>
-            </div>
-
+            <button 
+              onClick={handleBookNow}
+              className="w-full bg-[#0A66C2] hover:bg-blue-700 text-white px-8 py-5 rounded-[2rem] font-black uppercase tracking-[0.2em] transition-all shadow-xl shadow-blue-100 flex items-center justify-center gap-3"
+            >
+              Book This Activity Now
+            </button>
+            
           </div>
         </div>
       </div>

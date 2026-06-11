@@ -22,21 +22,27 @@ import HotelDetail from './pages/HotelDetail';
 import FoodPage from './pages/FoodPage';
 import FoodDetail from './pages/FoodDetail';
 import CustomizeTrip from './pages/CustomizeTrip';
+import PaymentSuccess from './pages/PaymentSuccess';
+import Ticket from './pages/Ticket';
 
 // Dashboard Imports
 import ProtectedRoute from './components/ProtectedRoute';
 import DashboardLayout from './components/dashboard/DashboardLayout';
 import DashboardHome from './pages/dashboard/DashboardHome';
+import MyTrips from './pages/dashboard/MyTrips';
+import Wishlist from './pages/dashboard/Wishlist';
+import DashboardSettings from './pages/dashboard/Settings';
 
 const AppContent = () => {
   const location = useLocation();
   const isDashboard = location.pathname.startsWith('/dashboard');
+  // Hide navbar on ticket page too (full-screen print)
+  const isTicket = location.pathname.startsWith('/ticket/');
 
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-900 transition-colors duration-300">
-      {/* Hide global Navbar when on Dashboard routes */}
-      {!isDashboard && <Navbar />}
-      
+    <div className="min-h-screen bg-white transition-colors duration-300">
+      {!isDashboard && !isTicket && <Navbar />}
+
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<Home />} />
@@ -65,21 +71,25 @@ const AppContent = () => {
         <Route path="/trips/trekking" element={<TrekkingTrips />} />
         <Route path="/trips/seasonal" element={<SeasonalTrips />} />
 
+        {/* Post-booking flow */}
+        <Route path="/booking/success" element={<PaymentSuccess />} />
+        <Route path="/ticket/:bookingId" element={<Ticket />} />
+
         {/* Protected Dashboard Routes */}
-        <Route 
-          path="/dashboard/*" 
+        <Route
+          path="/dashboard/*"
           element={
             <ProtectedRoute>
               <DashboardLayout>
                 <Routes>
                   <Route index element={<DashboardHome />} />
-                  <Route path="my-trips" element={<div className="p-10 text-2xl font-black text-gray-400">My Trips Content Coming Soon...</div>} />
-                  <Route path="wishlist" element={<div className="p-10 text-2xl font-black text-gray-400">Wishlist Content Coming Soon...</div>} />
-                  <Route path="settings" element={<div className="p-10 text-2xl font-black text-gray-400">Profile Settings Coming Soon...</div>} />
+                  <Route path="my-trips" element={<MyTrips />} />
+                  <Route path="wishlist" element={<Wishlist />} />
+                  <Route path="settings" element={<DashboardSettings />} />
                 </Routes>
               </DashboardLayout>
             </ProtectedRoute>
-          } 
+          }
         />
       </Routes>
     </div>

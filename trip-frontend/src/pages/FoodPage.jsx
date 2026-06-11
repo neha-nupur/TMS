@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import Footer from '../components/Footer';
 import axios from 'axios';
 import { 
   CheckCircle2, Clock, MapPin, Search, CalendarDays, Filter, ChevronDown 
 } from 'lucide-react';
 import { getFoodImage } from '../services/assetHydration';
+import { createBooking } from '../services/api';
 
-const API_BASE_URL = 'http://localhost:8080/api';
+const API_BASE_URL = '/api';
 
 const CATEGORIES = [
   'All Flavors',
@@ -35,29 +36,12 @@ const FoodPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   
+  const navigate = useNavigate();
   const { tripId: routeTripId } = useParams();
 
   const [activeCategory, setActiveCategory] = useState('All Flavors');
 
-  // Newsletter State
-  const [email, setEmail] = useState('');
-  const [status, setStatus] = useState('idle'); // idle, loading, success, error
-  const [msg, setMsg] = useState('');
 
-  const handleSubscribe = async () => {
-    if (!email) return;
-    setStatus('loading');
-    setMsg('');
-    try {
-      await axios.post('http://localhost:8080/api/subscribers', { email });
-      setStatus('success');
-      setMsg('Thank you for joining the Epicurean Circle!');
-      setEmail('');
-    } catch (err) {
-      setStatus('error');
-      setMsg(err.response?.data?.message || 'Failed to subscribe.');
-    }
-  };
 
   const [selectedFoodItems, setSelectedFoodItems] = useState(() => {
     try {
@@ -109,21 +93,39 @@ const FoodPage = () => {
     setFilteredFoods(result);
   }, [foods, activeCategory, routeTripId]);
 
-  const handleAddFood = (food) => {
-    const isSelected = selectedFoodItems.some(f => f.foodId === food.foodId);
-    if (!isSelected) {
-       const newFood = {
-         foodId: food.foodId,
-         restaurantName: food.restaurantName,
-         cuisineType: food.cuisineType,
-         foodType: food.foodType,
-         mealDate: food.mealDate,
-         cost: food.cost,
-         tripId: food.trip?.tripId
-       };
-       const updated = [...selectedFoodItems, newFood];
-       setSelectedFoodItems(updated);
-       localStorage.setItem("selectedFoodItems", JSON.stringify(updated));
+  const handleAddFood = async (food) => {
+    const userData = localStorage.getItem('loggedInUser');
+    if (!userData) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const user = JSON.parse(userData);
+      const rawId = parseInt(user.userId);
+      const safeId = (!rawId || rawId <= 0 || rawId === 9999) ? 1 : rawId;
+      
+      const tripId = food.trip?.tripId || 1;
+      
+      const res = await createBooking({
+        user: { userId: safeId },
+        trip: { tripId: tripId },
+        bookingDate: new Date().toISOString().split('T')[0],
+        bookingStatus: 'PENDING'
+      });
+
+      if (res?.bookingId) {
+        localStorage.setItem('pendingBookingId', res.bookingId);
+        // Add this food to selected food items in localStorage
+        const saved = localStorage.getItem("selectedFoodItems");
+        const existing = saved ? JSON.parse(saved) : [];
+        if (!existing.some(f => f.foodId === food.foodId)) {
+          localStorage.setItem("selectedFoodItems", JSON.stringify([...existing, food]));
+        }
+        navigate(`/customize-trip/${tripId}`);
+      }
+    } catch (err) {
+      console.error('Individual food booking failed:', err);
     }
   };
 
@@ -288,13 +290,13 @@ const FoodPage = () => {
                        <button 
                           onClick={() => handleAddFood(food)}
                           disabled={selected}
-                          className={`flex-1 px-4 py-3 rounded-2xl font-bold text-sm transition-all flex justify-center items-center ${
+                          className={`flex-1 px-4 py-3 rounded-2xl font-black text-xs uppercase tracking-widest transition-all flex justify-center items-center ${
                             selected 
-                              ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                              : 'bg-[#0A66C2] text-white hover:bg-blue-700 shadow-md shadow-blue-500/20'
+                              ? 'bg-green-50 text-green-600 cursor-default'
+                              : 'bg-gray-900 text-white hover:bg-[#0A66C2] shadow-xl shadow-gray-200 hover:shadow-blue-100'
                           }`}
                        >
-                         {selected ? 'Added to Trip' : 'Add to Trip'}
+                         {selected ? 'Added' : 'Book Table'}
                        </button>
                     </div>
 
@@ -306,35 +308,7 @@ const FoodPage = () => {
         )}
       </div>
 
-      {/* Banner */}
-      <div className="max-w-7xl mx-auto px-6 lg:px-12 pb-24">
-         <div className="bg-[#004182] rounded-[32px] p-8 md:p-12 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8 pattern-mesh-dots">
-            <div className="relative z-10 max-w-lg">
-               <h2 className="text-3xl font-black text-white mb-3">Join the Epicurean Circle</h2>
-               <p className="text-blue-100 font-medium leading-relaxed">Receive exclusive invitations to "Chef's Table" events and hidden culinary gems across the sub-continent.</p>
-            </div>
-            <div className="relative z-10 w-full md:w-auto flex flex-col sm:flex-row gap-3">
-               <input 
-                  type="email" 
-                  value={email}
-                  onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (status !== 'idle') setStatus('idle');
-                  }}
-                  placeholder="Enter your email" 
-                  className="px-6 py-4 rounded-xl border-none font-medium min-w-[250px] outline-none" 
-               />
-               <button 
-                  onClick={handleSubscribe}
-                  disabled={status === 'loading' || status === 'success'}
-                  className="bg-[#8B4513] hover:bg-[#68330e] text-white px-8 py-4 rounded-xl font-bold transition whitespace-nowrap disabled:opacity-70 flex items-center justify-center min-w-[140px]"
-               >
-                  {status === 'loading' ? 'Joining...' : status === 'success' ? 'Joined!' : 'Subscribe'}
-               </button>
-             </div>
-          </div>
-          {msg && <p className={`mt-3 text-sm font-bold text-center ${status === 'error' ? 'text-red-500' : 'text-green-600'}`}>{msg}</p>}
-      </div>
+
 
       <Footer />
     </div>

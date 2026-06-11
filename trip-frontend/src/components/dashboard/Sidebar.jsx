@@ -7,10 +7,10 @@ const Sidebar = () => {
 
     const menuItems = [
         { icon: <LayoutDashboard size={20} />, label: 'Dashboard', path: '/dashboard' },
-        { icon: <Map size={20} />, label: 'My Bookings', path: '/dashboard' },
+        { icon: <Map size={20} />, label: 'My Trips', path: '/dashboard/my-trips' },
         { icon: <Compass size={20} />, label: 'Explore Trips', path: '/trips' },
-        { icon: <Heart size={20} />, label: 'Wishlist', path: '/wishlist' },
-        { icon: <Settings size={20} />, label: 'Settings', path: '/settings' },
+        { icon: <Heart size={20} />, label: 'Wishlist', path: '/dashboard/wishlist' },
+        { icon: <Settings size={20} />, label: 'Settings', path: '/dashboard/settings' },
     ];
 
     return (

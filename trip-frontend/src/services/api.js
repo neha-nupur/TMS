@@ -2,7 +2,7 @@ import axios from 'axios';
 import { hydrateTrips, hydrateTrip } from './tripHydration';
 
 // Reusable Base URL for all API calls
-const BASE_URL = 'http://localhost:8080/api';
+const BASE_URL = '/api';
 
 // Create a clean axios instance for the backend
 const api = axios.create({
@@ -236,18 +236,6 @@ export const createActivity = async (activityData) => {
   }
 };
 
-/**
- * EXPENSE SELECTION
- */
-export const createExpense = async (expenseData) => {
-  try {
-    const response = await api.post('/expenses', expenseData);
-    return response.data;
-  } catch (error) {
-    console.error('Error saving expense records:', error);
-    throw error;
-  }
-};
 
 /** 
  * CREATE USER (Registration)

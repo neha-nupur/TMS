@@ -13,7 +13,7 @@ const Footer = () => {
     if (!email) return;
     setStatus('loading');
     try {
-      await axios.post('http://localhost:8080/api/subscribers', { email });
+      await axios.post('/api/subscribers', { email });
       setStatus('success');
       setMsg('Subscribed successfully!');
       setEmail('');

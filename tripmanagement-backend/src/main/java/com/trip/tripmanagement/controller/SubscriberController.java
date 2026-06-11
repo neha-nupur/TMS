@@ -10,7 +10,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/subscribers")
-@CrossOrigin(origins = "http://localhost:5173")
 public class SubscriberController {
 
     @Autowired

@@ -1,21 +1,55 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import axios from 'axios';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { fetchFood, createBooking } from '../services/api';
 import { ArrowLeft, MapPin, CalendarDays, UtensilsCrossed, Clock, IndianRupee } from 'lucide-react';
-
-const API_BASE_URL = 'http://localhost:8080/api';
 
 const FoodDetail = () => {
   const { foodId } = useParams();
+  const navigate = useNavigate();
   const [food, setFood] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const handleBookNow = async () => {
+    const userData = localStorage.getItem('loggedInUser');
+    if (!userData) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const user = JSON.parse(userData);
+      const rawId = parseInt(user.userId);
+      const safeId = (!rawId || rawId <= 0 || rawId === 9999) ? 1 : rawId;
+      
+      const tripId = food.trip?.tripId || 1;
+      
+      const res = await createBooking({
+        user: { userId: safeId },
+        trip: { tripId: tripId },
+        bookingDate: new Date().toISOString().split('T')[0],
+        bookingStatus: 'PENDING'
+      });
+
+      if (res?.bookingId) {
+        localStorage.setItem('pendingBookingId', res.bookingId);
+        const saved = localStorage.getItem("selectedFoodItems");
+        const existing = saved ? JSON.parse(saved) : [];
+        if (!existing.some(f => f.foodId === food.foodId)) {
+          localStorage.setItem("selectedFoodItems", JSON.stringify([...existing, food]));
+        }
+        navigate(`/customize-trip/${tripId}`);
+      }
+    } catch (err) {
+      console.error('Food booking failed:', err);
+    }
+  };
+
   useEffect(() => {
     const loadFood = async () => {
       try {
-        const response = await axios.get(`${API_BASE_URL}/food`);
-        const found = response.data.find(f => f?.foodId?.toString() === foodId);
+        const data = await fetchFood();
+        const found = data.find(f => f?.foodId?.toString() === foodId);
         if (found) {
           setFood(found);
         } else {
@@ -118,7 +152,7 @@ const FoodDetail = () => {
 
             <hr className="border-gray-100 my-8"/>
 
-            <div className="prose prose-lg text-gray-600 font-medium max-w-none">
+            <div className="prose prose-lg text-gray-600 font-medium max-w-none mb-10">
               <h3 className="text-2xl font-black text-gray-900 mb-4">About the Experience</h3>
               <p className="leading-relaxed">
                 Immerse yourself in authentic flavors at <strong>{food.restaurantName}</strong>. 
@@ -126,6 +160,13 @@ const FoodDetail = () => {
                 promises to be a highlight of your journey. Please check with your concierge for allergy or dietary requirements prior to arrival.
               </p>
             </div>
+
+            <button 
+              onClick={handleBookNow}
+              className="w-full bg-[#0A66C2] hover:bg-blue-700 text-white px-8 py-5 rounded-[2rem] font-black uppercase tracking-[0.2em] transition-all shadow-xl shadow-blue-100 flex items-center justify-center gap-3"
+            >
+              Reserve Your Table Now
+            </button>
             
         </div>
       </div>
