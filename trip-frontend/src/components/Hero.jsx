@@ -30,7 +30,7 @@ const Hero = () => {
           </div>
 
           <h1 className="text-6xl md:text-[5.5rem] font-black text-white leading-[1.05] tracking-tight mb-8">
-            Plan Your <span className="text-white">Perfect</span><br /> Trip.
+            Plan Your <span className="text-yellow-500">Perfect</span><br /> Trip.
           </h1>
           <p className="text-lg md:text-xl text-gray-300 font-light leading-relaxed max-w-xl">
             Experience the India's most breathtaking landscapes with personalized itineraries crafted by experts. Your next story starts here.
