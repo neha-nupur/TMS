@@ -162,7 +162,7 @@ The project is deployed using Render:
 Add screenshots of:
 
 * Home Page
-<img width="1918" height="861" alt="image" src="https://github.com/user-attachments/assets/4a7b07c6-7e27-41fd-b9ff-0770179d6db6" />
+<img width="1920" height="4831" alt="homepage" src="https://github.com/user-attachments/assets/636a0435-46b8-4c19-893a-9c929304d347" />
 
 * Trips Page
 <img width="1918" height="868" alt="image" src="https://github.com/user-attachments/assets/d9e4d64e-62b4-422a-9523-1d0260cb7c82" />
@@ -182,7 +182,16 @@ Add screenshots of:
 
 
 * Admin Dashboard
-<img width="1918" height="867" alt="image" src="https://github.com/user-attachments/assets/0e2a7eb0-d287-4e07-8595-4b0f1679ff88" />
+<img width="1920" height="3665" alt="dashboard" src="https://github.com/user-attachments/assets/bb5d5ef0-75af-4386-85e2-014f4333c227" />
+
+* Booking Flow
+<img width="1920" height="1725" alt="destination" src="https://github.com/user-attachments/assets/b08a2297-0175-4385-92e9-d1b106ebb0dc" />
+<img width="1920" height="1371" alt="stay" src="https://github.com/user-attachments/assets/4cdd18a0-0768-4cb2-84ab-45405ba8856d" />
+<img width="1920" height="1407" alt="dining" src="https://github.com/user-attachments/assets/e5d1c7ec-58f6-4625-bde5-ad3413f7b053" />
+<img width="1920" height="1023" alt="review" src="https://github.com/user-attachments/assets/49cf41d0-f99f-443e-8aaf-a082a7a2f5bd" />
+<img width="1920" height="1042" alt="payment" src="https://github.com/user-attachments/assets/628c069d-4dba-40da-9650-5d545e6e4087" />
+<img width="1920" height="1706" alt="success" src="https://github.com/user-attachments/assets/7a9352f7-908d-4325-bfa1-a265e8d2fdb1" />
+<img width="1920" height="1517" alt="downloadPage" src="https://github.com/user-attachments/assets/cd019bbf-80d4-41cb-9bbb-078bb7a73bf9" />
 
 ---
 
@@ -202,8 +211,7 @@ Add screenshots of:
 ## Author
 
 **Neha Nupur**
-
-MCA Student | Full Stack Developer 
+Full Stack Developer 
 
 GitHub: https://github.com/neha-nupur
 
