@@ -11,9 +11,42 @@ import java.util.List;
 public class TransportController {
 
     private final TransportService transportService;
+    private final com.trip.tripmanagement.repository.TransportRepository transportRepository;
+    private final com.trip.tripmanagement.repository.DestinationRepository destinationRepository;
 
-    public TransportController(TransportService transportService) {
+    public TransportController(TransportService transportService,
+                               com.trip.tripmanagement.repository.TransportRepository transportRepository,
+                               com.trip.tripmanagement.repository.DestinationRepository destinationRepository) {
         this.transportService = transportService;
+        this.transportRepository = transportRepository;
+        this.destinationRepository = destinationRepository;
+    }
+
+    @GetMapping("/search")
+    public List<Transport> search(
+            @RequestParam(required = false) Integer destinationId,
+            @RequestParam(required = false) String mode) {
+        List<Transport> results;
+        if (destinationId != null) {
+            results = transportRepository.findByDestinationDestinationId(destinationId);
+            if (results.isEmpty()) {
+                results = destinationRepository.findById(destinationId)
+                        .map(d -> transportRepository.findByArrivalCityContainingIgnoreCase(d.getDestinationName()))
+                        .orElse(List.of());
+            }
+            if (results.isEmpty()) {
+                results = transportService.getAll();
+            }
+        } else {
+            results = transportService.getAll();
+        }
+        if (mode != null && !mode.isBlank()) {
+            String m = mode.trim().toLowerCase();
+            results = results.stream()
+                    .filter(t -> t.getTransportMode() != null && t.getTransportMode().toLowerCase().contains(m))
+                    .toList();
+        }
+        return results;
     }
 
     // CREATE

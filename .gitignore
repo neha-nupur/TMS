@@ -85,3 +85,8 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# =========================
+# Database Backups
+# =========================
+Database/backup_*.sql

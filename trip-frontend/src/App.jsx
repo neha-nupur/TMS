@@ -1,93 +1,108 @@
+import React from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
-import Navbar from './components/Navbar';
-import Home from './pages/Home';
+import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
+import Navbar from './components/layout/Navbar';
+import ProtectedRoute from './routes/ProtectedRoute';
+
+// Public Pages
+import Home from './pages/public/Home';
+import Destinations from './pages/public/Destinations';
+import DestinationDetail from './pages/public/DestinationDetail';
+import Contact from './pages/public/Contact';
+import {
+  HotelsListPage,
+  HotelDetailPage,
+  ActivitiesListPage,
+  ActivityDetailPage,
+  FoodListPage,
+} from './pages/public/CatalogueBrowsePages';
 import About from './pages/About';
-import Contact from './pages/Contact';
 import Privacy from './pages/Privacy';
 import Terms from './pages/Terms';
-import Login from './pages/Login';
-import Signup from './pages/Signup';
-import Trips from './pages/Trips';
-import CollegeTrips from './pages/categories/CollegeTrips';
-import SchoolTrips from './pages/categories/SchoolTrips';
-import FamilyTrips from './pages/categories/FamilyTrips';
-import FriendsTrips from './pages/categories/FriendsTrips';
-import TrekkingTrips from './pages/categories/TrekkingTrips';
-import SeasonalTrips from './pages/categories/SeasonalTrips';
-import TripDetail from './pages/TripDetail';
-import HotelsPage from './pages/HotelsPage';
-import ActivitiesPage from './pages/ActivitiesPage';
-import ActivityDetail from './pages/ActivityDetail';
-import HotelDetail from './pages/HotelDetail';
-import FoodPage from './pages/FoodPage';
-import FoodDetail from './pages/FoodDetail';
-import CustomizeTrip from './pages/CustomizeTrip';
-import PaymentSuccess from './pages/PaymentSuccess';
-import Ticket from './pages/Ticket';
 
-// Dashboard Imports
-import ProtectedRoute from './components/ProtectedRoute';
-import DashboardLayout from './components/dashboard/DashboardLayout';
-import DashboardHome from './pages/dashboard/DashboardHome';
-import MyTrips from './pages/dashboard/MyTrips';
-import Wishlist from './pages/dashboard/Wishlist';
-import DashboardSettings from './pages/dashboard/Settings';
+// Auth Pages
+import Login from './pages/auth/Login';
+import Signup from './pages/auth/Signup';
+import ForgotPassword from './pages/auth/ForgotPassword';
+import ResetPassword from './pages/auth/ResetPassword';
+
+// Trip Builder & Booking
+import TripBuilder from './pages/trip-planner/TripBuilder';
+import BookingSuccess from './pages/booking/BookingSuccess';
+import TicketPage from './pages/booking/TicketPage';
+
+// Group Trips, Dashboard & Admin
+import GroupTripsPage from './pages/group-trips/GroupTripsPage';
+import UserDashboard from './pages/dashboard/UserDashboard';
+import AdminDashboard from './pages/admin/AdminDashboard';
 
 const AppContent = () => {
   const location = useLocation();
-  const isDashboard = location.pathname.startsWith('/dashboard');
-  // Hide navbar on ticket page too (full-screen print)
-  const isTicket = location.pathname.startsWith('/ticket/');
+  const hideNav = location.pathname.startsWith('/ticket/');
 
   return (
-    <div className="min-h-screen bg-white transition-colors duration-300">
-      {!isDashboard && !isTicket && <Navbar />}
-
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      {!hideNav && <Navbar />}
       <Routes>
-        {/* Public Routes */}
+        {/* Public */}
         <Route path="/" element={<Home />} />
+        <Route path="/destinations" element={<Destinations />} />
+        <Route path="/destinations/:id" element={<DestinationDetail />} />
+        <Route path="/trips" element={<Destinations />} />
+        <Route path="/hotels" element={<HotelsListPage />} />
+        <Route path="/hotel/:hotelId" element={<HotelDetailPage />} />
+        <Route path="/activities" element={<ActivitiesListPage />} />
+        <Route path="/activity/:activityId" element={<ActivityDetailPage />} />
+        <Route path="/food" element={<FoodListPage />} />
+        <Route path="/group-trips" element={<GroupTripsPage />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
+
+        {/* Auth */}
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
-        <Route path="/hotels" element={<HotelsPage />} />
-        <Route path="/hotels/:tripId" element={<HotelsPage />} />
-        <Route path="/hotel/:hotelId" element={<HotelDetail />} />
-        <Route path="/activities" element={<ActivitiesPage />} />
-        <Route path="/activities/:type" element={<ActivitiesPage />} />
-        <Route path="/activity/:activityId" element={<ActivityDetail />} />
-        <Route path="/food" element={<FoodPage />} />
-        <Route path="/food/trip/:tripId" element={<FoodPage />} />
-        <Route path="/food/detail/:foodId" element={<FoodDetail />} />
-        <Route path="/trips" element={<Trips />} />
-        <Route path="/trip/:tripId" element={<TripDetail />} />
-        <Route path="/customize-trip/:tripId" element={<CustomizeTrip />} />
-        <Route path="/trips/college" element={<CollegeTrips />} />
-        <Route path="/trips/school" element={<SchoolTrips />} />
-        <Route path="/trips/family" element={<FamilyTrips />} />
-        <Route path="/trips/friends" element={<FriendsTrips />} />
-        <Route path="/trips/trekking" element={<TrekkingTrips />} />
-        <Route path="/trips/seasonal" element={<SeasonalTrips />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
 
-        {/* Post-booking flow */}
-        <Route path="/booking/success" element={<PaymentSuccess />} />
-        <Route path="/ticket/:bookingId" element={<Ticket />} />
+        {/* Trip Planning & Booking */}
+        <Route path="/plan-trip" element={<TripBuilder />} />
+        <Route path="/customize-trip/:tripId" element={<TripBuilder />} />
+        <Route
+          path="/booking/success/:bookingId"
+          element={
+            <ProtectedRoute>
+              <BookingSuccess />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ticket/:bookingId"
+          element={
+            <ProtectedRoute>
+              <TicketPage />
+            </ProtectedRoute>
+          }
+        />
 
-        {/* Protected Dashboard Routes */}
+        {/* User Dashboard */}
         <Route
           path="/dashboard/*"
           element={
             <ProtectedRoute>
-              <DashboardLayout>
-                <Routes>
-                  <Route index element={<DashboardHome />} />
-                  <Route path="my-trips" element={<MyTrips />} />
-                  <Route path="wishlist" element={<Wishlist />} />
-                  <Route path="settings" element={<DashboardSettings />} />
-                </Routes>
-              </DashboardLayout>
+              <UserDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Protected Admin Dashboard */}
+        <Route
+          path="/admin/*"
+          element={
+            <ProtectedRoute requireAdmin>
+              <AdminDashboard />
             </ProtectedRoute>
           }
         />
@@ -98,9 +113,13 @@ const AppContent = () => {
 
 function App() {
   return (
-    <Router>
-      <AppContent />
-    </Router>
+    <AuthProvider>
+      <ToastProvider>
+        <Router>
+          <AppContent />
+        </Router>
+      </ToastProvider>
+    </AuthProvider>
   );
 }
 

@@ -43,6 +43,21 @@ public class Trip {
     @Column(name = "max_capacity")
     private Integer maxCapacity;
 
+    @Column(name = "base_price")
+    private java.math.BigDecimal basePrice;
+
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    @ManyToOne
+    @JoinColumn(name = "destination_id")
+    private Destination destinationEntity;
+
+    private Boolean active = true;
+
     // getters and setters
 
     public Integer getTripId() {
@@ -140,4 +155,19 @@ public class Trip {
     public void setMaxCapacity(Integer maxCapacity) {
         this.maxCapacity = maxCapacity;
     }
+
+    public java.math.BigDecimal getBasePrice() { return basePrice; }
+    public void setBasePrice(java.math.BigDecimal basePrice) { this.basePrice = basePrice; }
+
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+
+    public Destination getDestinationEntity() { return destinationEntity; }
+    public void setDestinationEntity(Destination destinationEntity) { this.destinationEntity = destinationEntity; }
+
+    public Boolean getActive() { return active; }
+    public void setActive(Boolean active) { this.active = active; }
 }

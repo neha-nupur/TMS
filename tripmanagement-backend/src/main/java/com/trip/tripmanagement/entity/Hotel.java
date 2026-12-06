@@ -35,6 +35,32 @@ public class Hotel {
     @Column(name = "total_hotel_cost")
     private BigDecimal totalHotelCost;
 
+    @ManyToOne
+    @JoinColumn(name = "destination_id")
+    private Destination destination;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    @Column(name = "hotel_type")
+    private String hotelType;
+
+    @Column(columnDefinition = "TEXT")
+    private String amenities;
+
+    @Column(name = "room_types", columnDefinition = "TEXT")
+    private String roomTypes;
+
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
+    private BigDecimal rating;
+
+    @Column(name = "available_rooms")
+    private Integer availableRooms;
+
+    private Boolean active = true;
+
     // -------- getters & setters --------
 
     public Integer getHotelId() {
@@ -108,4 +134,31 @@ public class Hotel {
     public void setTotalHotelCost(BigDecimal totalHotelCost) {
         this.totalHotelCost = totalHotelCost;
     }
+
+    public Destination getDestination() { return destination; }
+    public void setDestination(Destination destination) { this.destination = destination; }
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+
+    public String getHotelType() { return hotelType; }
+    public void setHotelType(String hotelType) { this.hotelType = hotelType; }
+
+    public String getAmenities() { return amenities; }
+    public void setAmenities(String amenities) { this.amenities = amenities; }
+
+    public String getRoomTypes() { return roomTypes; }
+    public void setRoomTypes(String roomTypes) { this.roomTypes = roomTypes; }
+
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+
+    public BigDecimal getRating() { return rating; }
+    public void setRating(BigDecimal rating) { this.rating = rating; }
+
+    public Integer getAvailableRooms() { return availableRooms; }
+    public void setAvailableRooms(Integer availableRooms) { this.availableRooms = availableRooms; }
+
+    public Boolean getActive() { return active; }
+    public void setActive(Boolean active) { this.active = active; }
 }

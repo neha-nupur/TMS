@@ -32,6 +32,31 @@ public class Payment {
 
     private BigDecimal refund;
 
+    @ManyToOne
+    @JoinColumn(name = "booking_id")
+    private Booking booking;
+
+    @ManyToOne
+    @JoinColumn(name = "user_id")
+    private User user;
+
+    @Column(name = "order_id", unique = true)
+    private String orderId;
+
+    @Column(name = "transaction_id")
+    private String transactionId;
+
+    private String provider;
+
+    @Column(name = "failure_reason")
+    private String failureReason;
+
+    @Column(name = "verified_at")
+    private java.time.LocalDateTime verifiedAt;
+
+    @Column(name = "created_at")
+    private java.time.LocalDateTime createdAt;
+
     // -------- getters & setters --------
 
     public Integer getPaymentId() {
@@ -89,4 +114,28 @@ public class Payment {
     public void setRefund(BigDecimal refund) {
         this.refund = refund;
     }
+
+    public Booking getBooking() { return booking; }
+    public void setBooking(Booking booking) { this.booking = booking; }
+
+    public User getUser() { return user; }
+    public void setUser(User user) { this.user = user; }
+
+    public String getOrderId() { return orderId; }
+    public void setOrderId(String orderId) { this.orderId = orderId; }
+
+    public String getTransactionId() { return transactionId; }
+    public void setTransactionId(String transactionId) { this.transactionId = transactionId; }
+
+    public String getProvider() { return provider; }
+    public void setProvider(String provider) { this.provider = provider; }
+
+    public String getFailureReason() { return failureReason; }
+    public void setFailureReason(String failureReason) { this.failureReason = failureReason; }
+
+    public java.time.LocalDateTime getVerifiedAt() { return verifiedAt; }
+    public void setVerifiedAt(java.time.LocalDateTime verifiedAt) { this.verifiedAt = verifiedAt; }
+
+    public java.time.LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(java.time.LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

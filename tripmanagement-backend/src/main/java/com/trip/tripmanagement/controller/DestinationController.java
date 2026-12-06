@@ -11,9 +11,20 @@ import java.util.List;
 public class DestinationController {
 
     private final DestinationService destinationService;
+    private final com.trip.tripmanagement.repository.DestinationRepository destinationRepository;
 
-    public DestinationController(DestinationService destinationService) {
+    public DestinationController(DestinationService destinationService,
+                                 com.trip.tripmanagement.repository.DestinationRepository destinationRepository) {
         this.destinationService = destinationService;
+        this.destinationRepository = destinationRepository;
+    }
+
+    @GetMapping("/search")
+    public List<Destination> search(@RequestParam(required = false, defaultValue = "") String q) {
+        if (q == null || q.isBlank()) {
+            return destinationService.getAll();
+        }
+        return destinationRepository.findByDestinationNameContainingIgnoreCaseOrStateContainingIgnoreCase(q.trim(), q.trim());
     }
 
     // CREATE

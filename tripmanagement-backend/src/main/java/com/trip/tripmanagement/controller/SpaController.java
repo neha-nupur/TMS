@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 public class SpaController {
 
     @RequestMapping(value = {
-        "/",
         "/about",
         "/contact",
         "/privacy",

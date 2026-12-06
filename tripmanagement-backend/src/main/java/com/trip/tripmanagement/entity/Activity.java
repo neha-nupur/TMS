@@ -26,6 +26,35 @@ public class Activity {
     private String bookingReference;
     private String notes;
 
+    @ManyToOne
+    @JoinColumn(name = "destination_id")
+    private Destination destination;
+
+    private String category;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
+    @Column(name = "age_restriction")
+    private String ageRestriction;
+
+    @Column(name = "suitable_categories")
+    private String suitableCategories;
+
+    @Column(name = "included_facilities", columnDefinition = "TEXT")
+    private String includedFacilities;
+
+    @Column(name = "safety_info", columnDefinition = "TEXT")
+    private String safetyInfo;
+
+    @Column(name = "max_participants")
+    private Integer maxParticipants;
+
+    private Boolean active = true;
+
     public Integer getActivityId() {
         return activityId;
     }
@@ -106,4 +135,33 @@ public class Activity {
         this.notes = notes;
     }
 
+    public Destination getDestination() { return destination; }
+    public void setDestination(Destination destination) { this.destination = destination; }
+
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+
+    public String getAgeRestriction() { return ageRestriction; }
+    public void setAgeRestriction(String ageRestriction) { this.ageRestriction = ageRestriction; }
+
+    public String getSuitableCategories() { return suitableCategories; }
+    public void setSuitableCategories(String suitableCategories) { this.suitableCategories = suitableCategories; }
+
+    public String getIncludedFacilities() { return includedFacilities; }
+    public void setIncludedFacilities(String includedFacilities) { this.includedFacilities = includedFacilities; }
+
+    public String getSafetyInfo() { return safetyInfo; }
+    public void setSafetyInfo(String safetyInfo) { this.safetyInfo = safetyInfo; }
+
+    public Integer getMaxParticipants() { return maxParticipants; }
+    public void setMaxParticipants(Integer maxParticipants) { this.maxParticipants = maxParticipants; }
+
+    public Boolean getActive() { return active; }
+    public void setActive(Boolean active) { this.active = active; }
 }

@@ -31,6 +31,31 @@ public class Food {
 
     private BigDecimal cost;
 
+    @ManyToOne
+    @JoinColumn(name = "destination_id")
+    private Destination destination;
+
+    private String city;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    private Boolean vegetarian = true;
+
+    @Column(name = "jain_available")
+    private Boolean jainAvailable = false;
+
+    @Column(name = "meal_plan")
+    private String mealPlan;
+
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
+    @Column(name = "dining_times")
+    private String diningTimes;
+
+    private Boolean active = true;
+
     // -------- getters & setters --------
 
     public Integer getFoodId() {
@@ -88,4 +113,31 @@ public class Food {
     public void setCost(BigDecimal cost) {
         this.cost = cost;
     }
+
+    public Destination getDestination() { return destination; }
+    public void setDestination(Destination destination) { this.destination = destination; }
+
+    public String getCity() { return city; }
+    public void setCity(String city) { this.city = city; }
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+
+    public Boolean getVegetarian() { return vegetarian; }
+    public void setVegetarian(Boolean vegetarian) { this.vegetarian = vegetarian; }
+
+    public Boolean getJainAvailable() { return jainAvailable; }
+    public void setJainAvailable(Boolean jainAvailable) { this.jainAvailable = jainAvailable; }
+
+    public String getMealPlan() { return mealPlan; }
+    public void setMealPlan(String mealPlan) { this.mealPlan = mealPlan; }
+
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+
+    public String getDiningTimes() { return diningTimes; }
+    public void setDiningTimes(String diningTimes) { this.diningTimes = diningTimes; }
+
+    public Boolean getActive() { return active; }
+    public void setActive(Boolean active) { this.active = active; }
 }

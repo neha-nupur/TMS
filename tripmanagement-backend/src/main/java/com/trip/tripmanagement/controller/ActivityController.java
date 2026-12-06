@@ -12,8 +12,33 @@ import java.util.Optional;
 public class ActivityController {
 
     private final ActivityService activityService;
-    public ActivityController(ActivityService activityService) {
+    private final com.trip.tripmanagement.repository.ActivityRepository activityRepository;
+    private final com.trip.tripmanagement.repository.DestinationRepository destinationRepository;
+
+    public ActivityController(ActivityService activityService,
+                              com.trip.tripmanagement.repository.ActivityRepository activityRepository,
+                              com.trip.tripmanagement.repository.DestinationRepository destinationRepository) {
         this.activityService = activityService;
+        this.activityRepository = activityRepository;
+        this.destinationRepository = destinationRepository;
+    }
+
+    @GetMapping("/destination/{destinationId}")
+    public List<Activity> getByDestination(@PathVariable Integer destinationId) {
+        List<Activity> byDest = activityRepository.findByDestinationDestinationId(destinationId);
+        if (!byDest.isEmpty()) return byDest;
+        return destinationRepository.findById(destinationId)
+                .map(d -> {
+                    String name = d.getDestinationName();
+                    List<Activity> byLoc = activityRepository.findByLocationContainingIgnoreCase(name);
+                    if (!byLoc.isEmpty()) return byLoc;
+                    List<Activity> byTrip = activityService.getAll().stream()
+                            .filter(a -> a.getTrip() != null && a.getTrip().getDestination() != null
+                                    && a.getTrip().getDestination().equalsIgnoreCase(name))
+                            .toList();
+                    return !byTrip.isEmpty() ? byTrip : activityService.getAll();
+                })
+                .orElse(List.of());
     }
 
     // CREATE
