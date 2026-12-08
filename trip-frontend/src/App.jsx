@@ -29,6 +29,7 @@ import ResetPassword from './pages/auth/ResetPassword';
 
 // Trip Builder & Booking
 import TripBuilder from './pages/trip-planner/TripBuilder';
+import PaymentPage from './pages/booking/PaymentPage';
 import BookingSuccess from './pages/booking/BookingSuccess';
 import TicketPage from './pages/booking/TicketPage';
 
@@ -36,6 +37,7 @@ import TicketPage from './pages/booking/TicketPage';
 import GroupTripsPage from './pages/group-trips/GroupTripsPage';
 import UserDashboard from './pages/dashboard/UserDashboard';
 import AdminDashboard from './pages/admin/AdminDashboard';
+import TransportHub from './pages/transport/TransportHub';
 
 const AppContent = () => {
   const location = useLocation();
@@ -55,6 +57,8 @@ const AppContent = () => {
         <Route path="/activities" element={<ActivitiesListPage />} />
         <Route path="/activity/:activityId" element={<ActivityDetailPage />} />
         <Route path="/food" element={<FoodListPage />} />
+        <Route path="/transport" element={<TransportHub />} />
+        <Route path="/transport/:mode" element={<TransportHub />} />
         <Route path="/group-trips" element={<GroupTripsPage />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
@@ -70,6 +74,14 @@ const AppContent = () => {
         {/* Trip Planning & Booking */}
         <Route path="/plan-trip" element={<TripBuilder />} />
         <Route path="/customize-trip/:tripId" element={<TripBuilder />} />
+        <Route
+          path="/checkout/:bookingId"
+          element={
+            <ProtectedRoute>
+              <PaymentPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/booking/success/:bookingId"
           element={

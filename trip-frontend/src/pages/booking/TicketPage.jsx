@@ -19,6 +19,18 @@ const TicketPage = () => {
       .finally(() => setLoading(false));
   }, [bookingId]);
 
+  const handleDownloadPdf = async () => {
+    const blob = await bookingApi.downloadTicketPdf(bookingId);
+    const url = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `voyager-ticket-${detail?.booking?.bookingReference || bookingId}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  };
+
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-teal-600" /></div>;
   if (error || !detail) return <div className="min-h-screen pt-20 px-4 max-w-xl mx-auto"><ErrorState message={error} onRetry={() => navigate(-1)} /></div>;
 
@@ -31,7 +43,7 @@ const TicketPage = () => {
           <Button variant="ghost" size="sm" onClick={() => navigate(-1)}><ArrowLeft className="w-4 h-4" /> Back</Button>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="w-4 h-4" /> Print</Button>
-            <Button size="sm" onClick={() => window.print()}><Download className="w-4 h-4" /> Save as PDF</Button>
+            <Button size="sm" onClick={handleDownloadPdf}><Download className="w-4 h-4" /> Download PDF</Button>
           </div>
         </div>
       </div>

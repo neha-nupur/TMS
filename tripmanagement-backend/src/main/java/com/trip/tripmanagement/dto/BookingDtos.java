@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
+import java.util.Map;
 
 public class BookingDtos {
 
@@ -76,11 +77,12 @@ public class BookingDtos {
         private List<TripPlanActivity> activities;
         private List<TripPlanTransport> transports;
         private List<Payment> payments;
+        private Map<String, String> serviceStatuses;
 
         public BookingDetailResponse(Booking booking, List<BookingTraveler> travelers,
                                      List<TripPlanHotel> hotels, List<TripPlanDining> dining,
                                      List<TripPlanActivity> activities, List<TripPlanTransport> transports,
-                                     List<Payment> payments) {
+                                     List<Payment> payments, Map<String, String> serviceStatuses) {
             this.booking = booking;
             this.travelers = travelers;
             this.hotels = hotels;
@@ -88,6 +90,7 @@ public class BookingDtos {
             this.activities = activities;
             this.transports = transports;
             this.payments = payments;
+            this.serviceStatuses = serviceStatuses;
         }
 
         public Booking getBooking() { return booking; }
@@ -97,5 +100,6 @@ public class BookingDtos {
         public List<TripPlanActivity> getActivities() { return activities; }
         public List<TripPlanTransport> getTransports() { return transports; }
         public List<Payment> getPayments() { return payments; }
+        public Map<String, String> getServiceStatuses() { return serviceStatuses; }
     }
 }

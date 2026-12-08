@@ -22,6 +22,10 @@ public class PaymentDtos {
     public static class CreateOrderResponse {
         private Integer paymentId;
         private String orderId;
+        private String gatewayOrderId;
+        private String razorpayKeyId;
+        private Boolean testMode;
+        private java.util.List<String> supportedMethods;
         private BigDecimal amount;
         private String currency = "INR";
         private String mode;
@@ -29,8 +33,18 @@ public class PaymentDtos {
 
         public CreateOrderResponse(Integer paymentId, String orderId, BigDecimal amount,
                                    String mode, String bookingReference) {
+            this(paymentId, orderId, orderId, null, true, java.util.List.of("UPI", "CARD", "NET_BANKING", "WALLET"), amount, mode, bookingReference);
+        }
+
+        public CreateOrderResponse(Integer paymentId, String orderId, String gatewayOrderId, String razorpayKeyId,
+                                   Boolean testMode, java.util.List<String> supportedMethods,
+                                   BigDecimal amount, String mode, String bookingReference) {
             this.paymentId = paymentId;
             this.orderId = orderId;
+            this.gatewayOrderId = gatewayOrderId;
+            this.razorpayKeyId = razorpayKeyId;
+            this.testMode = testMode;
+            this.supportedMethods = supportedMethods;
             this.amount = amount;
             this.mode = mode;
             this.bookingReference = bookingReference;
@@ -38,6 +52,10 @@ public class PaymentDtos {
 
         public Integer getPaymentId() { return paymentId; }
         public String getOrderId() { return orderId; }
+        public String getGatewayOrderId() { return gatewayOrderId; }
+        public String getRazorpayKeyId() { return razorpayKeyId; }
+        public Boolean getTestMode() { return testMode; }
+        public java.util.List<String> getSupportedMethods() { return supportedMethods; }
         public BigDecimal getAmount() { return amount; }
         public String getCurrency() { return currency; }
         public String getMode() { return mode; }
@@ -53,6 +71,9 @@ public class PaymentDtos {
 
         private String transactionId;
         private String failureReason;
+        private String razorpayOrderId;
+        private String razorpayPaymentId;
+        private String razorpaySignature;
 
         public String getOrderId() { return orderId; }
         public void setOrderId(String orderId) { this.orderId = orderId; }
@@ -62,5 +83,11 @@ public class PaymentDtos {
         public void setTransactionId(String transactionId) { this.transactionId = transactionId; }
         public String getFailureReason() { return failureReason; }
         public void setFailureReason(String failureReason) { this.failureReason = failureReason; }
+        public String getRazorpayOrderId() { return razorpayOrderId; }
+        public void setRazorpayOrderId(String razorpayOrderId) { this.razorpayOrderId = razorpayOrderId; }
+        public String getRazorpayPaymentId() { return razorpayPaymentId; }
+        public void setRazorpayPaymentId(String razorpayPaymentId) { this.razorpayPaymentId = razorpayPaymentId; }
+        public String getRazorpaySignature() { return razorpaySignature; }
+        public void setRazorpaySignature(String razorpaySignature) { this.razorpaySignature = razorpaySignature; }
     }
 }

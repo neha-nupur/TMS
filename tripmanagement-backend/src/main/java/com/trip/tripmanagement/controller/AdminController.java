@@ -27,6 +27,12 @@ public class AdminController {
     private final ActivityRepository activityRepository;
     private final TransportRepository transportRepository;
     private final AuthService authService;
+    private final TransportProviderConfigRepository providerConfigRepo;
+    private final TransportBookingRepository transportBookingRepo;
+    private final TransportRefundRepository transportRefundRepo;
+    private final ProviderWebhookEventRepository webhookEventRepo;
+    private final IntegrationErrorLogRepository errorLogRepo;
+    private final TransportSearchHistoryRepository searchHistoryRepo;
 
     public AdminController(
             UserRepository userRepository,
@@ -37,7 +43,13 @@ public class AdminController {
             FoodRepository foodRepository,
             ActivityRepository activityRepository,
             TransportRepository transportRepository,
-            AuthService authService) {
+            AuthService authService,
+            TransportProviderConfigRepository providerConfigRepo,
+            TransportBookingRepository transportBookingRepo,
+            TransportRefundRepository transportRefundRepo,
+            ProviderWebhookEventRepository webhookEventRepo,
+            IntegrationErrorLogRepository errorLogRepo,
+            TransportSearchHistoryRepository searchHistoryRepo) {
         this.userRepository = userRepository;
         this.bookingRepository = bookingRepository;
         this.paymentRepository = paymentRepository;
@@ -47,6 +59,12 @@ public class AdminController {
         this.activityRepository = activityRepository;
         this.transportRepository = transportRepository;
         this.authService = authService;
+        this.providerConfigRepo = providerConfigRepo;
+        this.transportBookingRepo = transportBookingRepo;
+        this.transportRefundRepo = transportRefundRepo;
+        this.webhookEventRepo = webhookEventRepo;
+        this.errorLogRepo = errorLogRepo;
+        this.searchHistoryRepo = searchHistoryRepo;
     }
 
     @GetMapping("/analytics")
@@ -210,5 +228,18 @@ public class AdminController {
     public ResponseEntity<Map<String, String>> deleteTransport(@PathVariable Integer id) {
         transportRepository.deleteById(id);
         return ResponseEntity.ok(Map.of("message", "Transport deleted"));
+    }
+
+    // ---- Phase 5 Transport Provider & Booking Monitoring ----
+    @GetMapping("/transport/overview")
+    public ResponseEntity<Map<String, Object>> getTransportOverview() {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("providers", providerConfigRepo.findAll());
+        out.put("bookings", transportBookingRepo.findAllByOrderByCreatedAtDesc());
+        out.put("refunds", transportRefundRepo.findAllByOrderByCreatedAtDesc());
+        out.put("webhooks", webhookEventRepo.findTop50ByOrderByReceivedAtDesc());
+        out.put("errors", errorLogRepo.findTop50ByOrderByCreatedAtDesc());
+        out.put("recentSearches", searchHistoryRepo.findTop50ByOrderBySearchedAtDesc());
+        return ResponseEntity.ok(out);
     }
 }

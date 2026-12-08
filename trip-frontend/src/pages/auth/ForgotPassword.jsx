@@ -41,7 +41,7 @@ const ForgotPassword = () => {
               <p className="font-semibold">{result.message}</p>
               {result.resetToken && (
                 <div className="mt-3 p-3 bg-white rounded-lg border border-teal-100 text-xs font-mono break-all">
-                  Sandbox Token: {result.resetToken}
+                  Reset Token: {result.resetToken}
                 </div>
               )}
             </div>

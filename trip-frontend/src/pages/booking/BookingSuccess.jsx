@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { CheckCircle2, Ticket, LayoutDashboard, Loader2 } from 'lucide-react';
+import { CheckCircle2, Ticket, LayoutDashboard, Loader2, Download, Home } from 'lucide-react';
 import { bookingApi, extractErrorMessage } from '../../services/api';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { Button, Badge, ErrorState } from '../../components/common/UI';
@@ -11,6 +11,7 @@ const BookingSuccess = () => {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     bookingApi.getDetail(bookingId)
@@ -19,6 +20,24 @@ const BookingSuccess = () => {
       .finally(() => setLoading(false));
   }, [bookingId]);
 
+  const handleDownloadPdf = async () => {
+    if (!detail) return;
+    setDownloading(true);
+    try {
+      const blob = await bookingApi.downloadTicketPdf(bookingId);
+      const url = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `voyager-ticket-${detail.booking.bookingReference || bookingId}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   if (loading) {
     return <div className="min-h-screen pt-28 flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-teal-600" /></div>;
   }
@@ -26,7 +45,7 @@ const BookingSuccess = () => {
     return <div className="min-h-screen pt-28 px-4 max-w-xl mx-auto"><ErrorState message={error} onRetry={() => navigate('/dashboard')} /></div>;
   }
 
-  const b = detail.booking;
+  const { booking: b, travelers, serviceStatuses } = detail;
   const confirmed = b.bookingStatus === 'CONFIRMED';
 
   return (
@@ -45,17 +64,37 @@ const BookingSuccess = () => {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-slate-50 rounded-2xl p-4 text-sm">
           <div><p className="text-xs text-slate-400">Destination</p><p className="font-bold">{b.tripPlan?.destination?.destinationName || b.trip?.destination || '—'}</p></div>
-          <div><p className="text-xs text-slate-400">Booking Date</p><p className="font-bold">{formatDate(b.bookingDate)}</p></div>
-          <div><p className="text-xs text-slate-400">Contact</p><p className="font-bold">{b.contactName}</p></div>
-          <div><p className="text-xs text-slate-400">Total Paid</p><p className="font-extrabold text-teal-600">{formatCurrency(b.totalAmount)}</p></div>
+          <div><p className="text-xs text-slate-400">Journey Dates</p><p className="font-bold">{formatDate(b.tripPlan?.startDate || b.bookingDate)}</p></div>
+          <div><p className="text-xs text-slate-400">Travelers</p><p className="font-bold">{travelers?.length || 1} ({b.contactName})</p></div>
+          <div><p className="text-xs text-slate-400">Total Amount</p><p className="font-extrabold text-teal-600">{formatCurrency(b.totalAmount)}</p></div>
         </div>
 
+        {serviceStatuses && (
+          <div className="border border-slate-200 rounded-2xl p-4 space-y-2">
+            <p className="text-xs font-bold uppercase text-slate-500">Service-Wise Confirmation Status</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              {Object.entries(serviceStatuses).map(([k, v]) => (
+                <div key={k} className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                  <span className="capitalize font-bold text-slate-700">{k}</span>
+                  <Badge tone={v === 'CONFIRMED' ? 'emerald' : v === 'NOT_SELECTED' ? 'slate' : 'amber'}>{v}</Badge>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-wrap justify-center gap-3 pt-2">
-          <Button size="lg" onClick={() => navigate(`/ticket/${b.bookingId}`)}>
-            <Ticket className="w-4 h-4" /> View &amp; Download E-Ticket
+          <Button size="lg" onClick={handleDownloadPdf} disabled={downloading}>
+            <Download className="w-4 h-4" /> {downloading ? 'Generating PDF...' : 'Download E-Ticket (PDF)'}
+          </Button>
+          <Button size="lg" variant="outline" onClick={() => navigate(`/ticket/${b.bookingId}`)}>
+            <Ticket className="w-4 h-4" /> View Booking Details
           </Button>
           <Button size="lg" variant="outline" onClick={() => navigate('/dashboard/my-trips')}>
-            <LayoutDashboard className="w-4 h-4" /> Go to My Bookings
+            <LayoutDashboard className="w-4 h-4" /> My Bookings
+          </Button>
+          <Button size="lg" variant="ghost" onClick={() => navigate('/')}>
+            <Home className="w-4 h-4" /> Home
           </Button>
         </div>
       </div>

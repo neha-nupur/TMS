@@ -57,6 +57,12 @@ public class Payment {
     @Column(name = "created_at")
     private java.time.LocalDateTime createdAt;
 
+    @Column(name = "gateway_order_id", length = 100)
+    private String gatewayOrderId;
+
+    @Column(name = "gateway_signature", length = 255)
+    private String gatewaySignature;
+
     // -------- getters & setters --------
 
     public Integer getPaymentId() {
@@ -138,4 +144,10 @@ public class Payment {
 
     public java.time.LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(java.time.LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public String getGatewayOrderId() { return gatewayOrderId; }
+    public void setGatewayOrderId(String gatewayOrderId) { this.gatewayOrderId = gatewayOrderId; }
+
+    public String getGatewaySignature() { return gatewaySignature; }
+    public void setGatewaySignature(String gatewaySignature) { this.gatewaySignature = gatewaySignature; }
 }

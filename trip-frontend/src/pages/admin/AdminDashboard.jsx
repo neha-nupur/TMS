@@ -13,6 +13,7 @@ const TABS = [
   { id: 'food', label: 'Food', icon: Utensils },
   { id: 'activities', label: 'Activities', icon: Sparkles },
   { id: 'transports', label: 'Transport', icon: Car },
+  { id: 'providers', label: 'Providers & Logs', icon: Shield },
   { id: 'bookings', label: 'Bookings', icon: Calendar },
   { id: 'users', label: 'Users', icon: Users },
 ];
@@ -30,6 +31,7 @@ const AdminDashboard = () => {
   const [transports, setTransports] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [users, setUsers] = useState([]);
+  const [transportOverview, setTransportOverview] = useState(null);
 
   const [newName, setNewName] = useState('');
   const [newCity, setNewCity] = useState('');
@@ -38,7 +40,7 @@ const AdminDashboard = () => {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [an, d, h, f, a, t, b, u] = await Promise.all([
+      const [an, d, h, f, a, t, b, u, tov] = await Promise.all([
         adminApi.getAnalytics(),
         catalogueApi.getDestinations(),
         catalogueApi.getHotels(),
@@ -47,6 +49,7 @@ const AdminDashboard = () => {
         catalogueApi.getTransports(),
         adminApi.getBookings(),
         adminApi.getUsers(),
+        adminApi.getTransportOverview().catch(() => null),
       ]);
       setAnalytics(an);
       setDestinations(d);
@@ -56,6 +59,7 @@ const AdminDashboard = () => {
       setTransports(t);
       setBookings(b);
       setUsers(u);
+      setTransportOverview(tov);
     } catch (err) {
       showToast(extractErrorMessage(err, 'Failed to load admin data.'), 'error');
     } finally {
@@ -134,12 +138,13 @@ const AdminDashboard = () => {
           <>
             {tab === 'analytics' && analytics && (
               <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
                   {[
                     { label: 'Total Users', val: analytics.totalUsers },
                     { label: 'Total Bookings', val: analytics.totalBookings },
                     { label: 'Confirmed', val: analytics.confirmedBookings },
                     { label: 'Pending', val: analytics.pendingBookings },
+                    { label: 'Refunds', val: transportOverview?.refunds?.length || 0 },
                     { label: 'Revenue', val: formatCurrency(analytics.totalRevenue) },
                   ].map((s) => (
                     <div key={s.label} className="bg-white rounded-2xl border border-slate-200 p-5">
@@ -237,6 +242,53 @@ const AdminDashboard = () => {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            )}
+
+            {tab === 'providers' && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                  <h2 className="text-lg font-extrabold text-slate-900">Transport Provider Connections</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {(transportOverview?.providers || []).map((p) => (
+                      <div key={p.code} className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-900">{p.displayName}</span>
+                          <Badge tone={p.enabled ? 'emerald' : 'amber'}>{p.status}</Badge>
+                        </div>
+                        <p className="text-xs text-slate-500">Mode: {p.mode} · Env: {p.environment}</p>
+                        <p className="text-xs text-slate-600">{p.notes}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="bg-white rounded-2xl border border-slate-200 p-6">
+                    <h3 className="font-bold text-slate-900 mb-3">Recent Webhook Events ({transportOverview?.webhooks?.length || 0})</h3>
+                    {(transportOverview?.webhooks || []).length === 0 ? <p className="text-xs text-slate-500">No webhook deliveries logged yet.</p> : (
+                      <div className="space-y-2 text-xs">
+                        {transportOverview.webhooks.slice(0, 10).map((w) => (
+                          <div key={w.id} className="p-2.5 rounded-lg bg-slate-50 flex justify-between">
+                            <span>{w.source} · {w.eventType}</span>
+                            <Badge tone={w.signatureValid ? 'emerald' : 'red'}>{w.status}</Badge>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="bg-white rounded-2xl border border-slate-200 p-6">
+                    <h3 className="font-bold text-slate-900 mb-3">Integration Error Logs ({transportOverview?.errors?.length || 0})</h3>
+                    {(transportOverview?.errors || []).length === 0 ? <p className="text-xs text-slate-500">No integration errors logged.</p> : (
+                      <div className="space-y-2 text-xs">
+                        {transportOverview.errors.slice(0, 10).map((er) => (
+                          <div key={er.id} className="p-2.5 rounded-lg bg-rose-50 text-rose-800">
+                            <span className="font-bold">{er.providerCode} ({er.operation}):</span> {er.message}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             )}
 

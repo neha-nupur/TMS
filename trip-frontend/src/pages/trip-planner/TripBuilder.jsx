@@ -425,32 +425,6 @@ const TripBuilder = () => {
     }
   };
 
-  const handleVerifyPayment = async (outcome) => {
-    if (!paymentOrder) return;
-    setSaving(true);
-    setPaymentError('');
-    try {
-      const verified = await paymentApi.verify({
-        orderId: paymentOrder.orderId,
-        outcome,
-        failureReason: outcome === 'FAILED' ? 'Simulated card/UPI decline' : outcome === 'CANCELLED' ? 'Cancelled by user' : undefined,
-      });
-
-      if (verified.paymentStatus === 'SUCCESS') {
-        showToast('Payment verified & booking confirmed!', 'success');
-        navigate(`/booking/success/${bookingDetail.booking.bookingId}`);
-      } else {
-        setPaymentError(`Payment ${verified.paymentStatus}: ${verified.failureReason || 'Booking remains PENDING.'}`);
-        setPaymentOrder(null);
-        showToast(`Payment ${verified.paymentStatus}. Booking is NOT confirmed.`, 'error');
-      }
-    } catch (err) {
-      setPaymentError(extractErrorMessage(err));
-    } finally {
-      setSaving(false);
-    }
-  };
-
   if (loadingInit) {
     return (
       <div className="min-h-screen pt-28 flex items-center justify-center bg-slate-50">
@@ -918,9 +892,12 @@ const TripBuilder = () => {
                 <div>
                   <p className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-1">Step 6 of 8 · Optional</p>
                   <h1 className="text-2xl font-extrabold text-slate-900">Choose How You Want to Travel</h1>
-                  <p className="text-xs text-slate-500">Catalogue options (manually managed inventory). You can skip if arranging your own transport.</p>
+                  <p className="text-xs text-slate-500">Catalogue options (manually managed inventory) or open live Multi-Mode Transport Search.</p>
                 </div>
-                <Button variant="outline" size="sm" onClick={handleSkipTransport}>I&apos;ll arrange my own transport</Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="ghost" size="sm" onClick={() => navigate('/transport/trains')}>Live Trains / Flights</Button>
+                  <Button variant="outline" size="sm" onClick={handleSkipTransport}>I&apos;ll arrange my own transport</Button>
+                </div>
               </div>
 
               <div className="bg-slate-50 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -1069,7 +1046,7 @@ const TripBuilder = () => {
             </div>
           )}
 
-          {/* STEP 8: TRAVELER DETAILS & SANDBOX PAYMENT */}
+          {/* STEP 8: TRAVELER DETAILS & SECURE PAYMENT */}
           {step === 8 && (
             <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-6">
               <div>
@@ -1205,7 +1182,7 @@ const TripBuilder = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Payment Method (Sandbox Mode)</label>
+                    <label className="block text-xs font-bold uppercase text-slate-600 mb-1">Preferred Payment Method</label>
                     <div className="grid grid-cols-3 gap-3">
                       {['UPI', 'CARD', 'NET_BANKING'].map((m) => (
                         <button type="button" key={m} onClick={() => setPaymentMethod(m)}
@@ -1233,7 +1210,7 @@ const TripBuilder = () => {
                 <div className="bg-slate-900 text-white rounded-2xl p-6 space-y-5">
                   <div className="flex items-center justify-between border-b border-slate-700 pb-4">
                     <div>
-                      <Badge tone="teal" className="mb-1">SANDBOX PAYMENT GATEWAY</Badge>
+                      <Badge tone="teal" className="mb-1">SECURE PAYMENT CHECKOUT</Badge>
                       <h3 className="text-lg font-bold">Order {paymentOrder.orderId}</h3>
                       <p className="text-xs text-slate-400">Booking Ref: {paymentOrder.bookingReference} · Method: {paymentMethod}</p>
                     </div>
@@ -1247,15 +1224,14 @@ const TripBuilder = () => {
                     Booking is currently <strong>PENDING</strong>. It will only transition to <strong>CONFIRMED</strong> after backend payment verification succeeds.
                   </p>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <Button variant="primary" onClick={() => handleVerifyPayment('SUCCESS')} disabled={saving}>
-                      <ShieldCheck className="w-4 h-4" /> Simulate Success
-                    </Button>
-                    <Button variant="danger" onClick={() => handleVerifyPayment('FAILED')} disabled={saving}>
-                      Simulate Failure
-                    </Button>
-                    <Button variant="outline" className="bg-white/10 text-white border-white/20 hover:bg-white/20" onClick={() => handleVerifyPayment('CANCELLED')} disabled={saving}>
-                      Cancel Payment
+                  <div className="flex flex-wrap gap-3">
+                    {bookingDetail?.booking?.bookingId && (
+                      <Button variant="coral" onClick={() => navigate(`/checkout/${bookingDetail.booking.bookingId}`)} disabled={saving}>
+                        <ShieldCheck className="w-4 h-4" /> Proceed to Secure Checkout
+                      </Button>
+                    )}
+                    <Button variant="outline" className="bg-white/10 text-white border-white/20 hover:bg-white/20" onClick={() => navigate('/dashboard/my-trips')}>
+                      Save &amp; Pay Later
                     </Button>
                   </div>
                 </div>

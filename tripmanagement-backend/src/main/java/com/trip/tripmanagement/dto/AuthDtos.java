@@ -108,11 +108,19 @@ public class AuthDtos {
         private String role;
         private String lifeStage;
         private String travelPersonality;
+        private Boolean emailVerified;
+        private Boolean phoneVerified;
 
         public UserProfileResponse() {}
 
         public UserProfileResponse(Integer userId, String fullName, String email, String phone,
                                    Integer age, String gender, String role, String lifeStage, String travelPersonality) {
+            this(userId, fullName, email, phone, age, gender, role, lifeStage, travelPersonality, false, false);
+        }
+
+        public UserProfileResponse(Integer userId, String fullName, String email, String phone,
+                                   Integer age, String gender, String role, String lifeStage, String travelPersonality,
+                                   Boolean emailVerified, Boolean phoneVerified) {
             this.userId = userId;
             this.fullName = fullName;
             this.email = email;
@@ -122,6 +130,8 @@ public class AuthDtos {
             this.role = role;
             this.lifeStage = lifeStage;
             this.travelPersonality = travelPersonality;
+            this.emailVerified = emailVerified;
+            this.phoneVerified = phoneVerified;
         }
 
         public Integer getUserId() { return userId; }
@@ -142,6 +152,33 @@ public class AuthDtos {
         public void setLifeStage(String lifeStage) { this.lifeStage = lifeStage; }
         public String getTravelPersonality() { return travelPersonality; }
         public void setTravelPersonality(String travelPersonality) { this.travelPersonality = travelPersonality; }
+        public Boolean getEmailVerified() { return emailVerified; }
+        public void setEmailVerified(Boolean emailVerified) { this.emailVerified = emailVerified; }
+        public Boolean getPhoneVerified() { return phoneVerified; }
+        public void setPhoneVerified(Boolean phoneVerified) { this.phoneVerified = phoneVerified; }
+    }
+
+    public static class SendOtpRequest {
+        @NotBlank(message = "Channel is required (EMAIL or PHONE)")
+        private String channel;
+        private String target;
+
+        public String getChannel() { return channel; }
+        public void setChannel(String channel) { this.channel = channel; }
+        public String getTarget() { return target; }
+        public void setTarget(String target) { this.target = target; }
+    }
+
+    public static class VerifyOtpRequest {
+        @NotBlank(message = "Channel is required (EMAIL or PHONE)")
+        private String channel;
+        @NotBlank(message = "OTP is required")
+        private String otp;
+
+        public String getChannel() { return channel; }
+        public void setChannel(String channel) { this.channel = channel; }
+        public String getOtp() { return otp; }
+        public void setOtp(String otp) { this.otp = otp; }
     }
 
     public static class AuthResponse {

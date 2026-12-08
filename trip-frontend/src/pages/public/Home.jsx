@@ -70,7 +70,8 @@ const Home = () => {
         setDestinations(Array.isArray(destData) ? destData : []);
         setHotels(Array.isArray(hotelData) ? hotelData.slice(0, 4) : []);
         setActivities(Array.isArray(actData) ? actData.slice(0, 4) : []);
-        setReviews(Array.isArray(revData) ? revData.slice(0, 3) : []);
+        const genuine = Array.isArray(revData) ? revData.filter((r) => !r.isDemo) : [];
+        setReviews(genuine.slice(0, 3));
       } catch (err) {
         console.error('Failed to load homepage data', err);
       } finally {
@@ -135,11 +136,17 @@ const Home = () => {
               {destinations.length > 0 ? `${destinations.length} Curated Destinations Ready` : 'User-Controlled Trip Planning'}
             </Badge>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.08] mb-5">
-              Discover the World. <span className="text-teal-400">Design Your Journey.</span>
+              Every Journey Begins with a <span className="text-teal-400">Better Plan.</span>
             </h1>
-            <p className="text-lg text-slate-200 leading-relaxed max-w-2xl">
-              Plan your perfect trip with complete freedom. Choose your destination, stay, dining, experiences and transportation — all in one place.
+            <p className="text-lg text-slate-200 leading-relaxed max-w-2xl mb-6">
+              Discover destinations, customize your itinerary and organize your next adventure with Voyager.
             </p>
+            <div className="flex flex-wrap gap-3">
+              <Button variant="coral" onClick={() => navigate('/plan-trip')}>Plan Your Trip <ArrowRight className="w-4 h-4" /></Button>
+              <Button variant="outline" className="bg-white/10 text-white border-white/25 hover:bg-white/20" onClick={() => navigate('/destinations')}>
+                Explore Destinations
+              </Button>
+            </div>
           </div>
 
           {/* Search & Planning Bar with Autocomplete */}
@@ -452,27 +459,28 @@ const Home = () => {
         </div>
       </section>
 
-      {/* REVIEWS (ONLY WHEN PRESENT IN DB, CLEARLY LABELED IF DEMO) */}
-      {reviews.length > 0 && (
-        <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <p className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-1">Traveler Feedback</p>
-          <h2 className="text-2xl font-extrabold text-slate-900 mb-6">Community Reviews</h2>
+      {/* GENUINE TRAVELER REVIEWS */}
+      <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        <p className="text-xs font-bold uppercase tracking-widest text-teal-600 mb-1">Traveler Feedback</p>
+        <h2 className="text-2xl font-extrabold text-slate-900 mb-6">Traveler Reviews</h2>
+        {reviews.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            Be among the first travelers to share your Voyager experience.
+          </div>
+        ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {reviews.map((r) => (
               <div key={r.id} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex gap-0.5 text-amber-500">
-                    {[...Array(r.rating || 5)].map((_, idx) => <Star key={idx} className="w-4 h-4 fill-amber-500" />)}
-                  </div>
-                  {r.isDemo && <Badge tone="slate">Demo Review</Badge>}
+                <div className="flex gap-0.5 text-amber-500">
+                  {[...Array(r.rating || 5)].map((_, idx) => <Star key={idx} className="w-4 h-4 fill-amber-500" />)}
                 </div>
                 <p className="text-sm text-slate-600 leading-relaxed">&ldquo;{r.comment}&rdquo;</p>
                 <p className="text-xs font-bold text-slate-900">{r.reviewerName}</p>
               </div>
             ))}
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
       {/* 5. WHY CHOOSE VOYAGER & HOW IT WORKS */}
       <section className="py-16 bg-slate-900 text-white">
@@ -500,17 +508,18 @@ const Home = () => {
 
           <div className="bg-slate-800 rounded-3xl p-8 border border-slate-700">
             <h3 className="text-xl font-extrabold text-center mb-8">How Voyager Works</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
               {[
-                { step: '01', title: 'Choose Destination', desc: 'Pick your destination, travel dates, and trip category.' },
-                { step: '02', title: 'Customize Your Trip', desc: 'Add or skip hotels, dining, activities, and transport.' },
-                { step: '03', title: 'Review & Validate', desc: 'Inspect your itinerary and server-verified price breakdown.' },
-                { step: '04', title: 'Confirm & Travel', desc: 'Complete verified payment and download your e-ticket.' },
+                { step: '01', title: 'Discover your destination', desc: 'Explore curated cities, seasons, and local highlights.' },
+                { step: '02', title: 'Customize your journey', desc: 'Set dates, travelers, and your preferred stays.' },
+                { step: '03', title: 'Choose your experiences', desc: 'Add or skip dining, activities, and transport.' },
+                { step: '04', title: 'Review your itinerary', desc: 'Inspect your full plan and transparent cost summary.' },
+                { step: '05', title: 'Manage your trip', desc: 'Book securely, download PDF tickets, and track updates.' },
               ].map((s) => (
-                <div key={s.step} className="flex items-start gap-4">
+                <div key={s.step} className="flex items-start gap-3">
                   <span className="text-2xl font-black text-teal-400">{s.step}</span>
                   <div>
-                    <h4 className="font-bold text-white mb-1">{s.title}</h4>
+                    <h4 className="font-bold text-white mb-1 text-sm">{s.title}</h4>
                     <p className="text-xs text-slate-400 leading-relaxed">{s.desc}</p>
                   </div>
                 </div>

@@ -24,6 +24,11 @@ public class PaymentController {
         this.paymentWorkflowService = paymentWorkflowService;
     }
 
+    @GetMapping("/gateway-config")
+    public ResponseEntity<java.util.Map<String, Object>> gatewayConfig() {
+        return ResponseEntity.ok(paymentWorkflowService.getGatewayConfig());
+    }
+
     @PostMapping("/create-order")
     public ResponseEntity<CreateOrderResponse> createOrder(
             Authentication auth,

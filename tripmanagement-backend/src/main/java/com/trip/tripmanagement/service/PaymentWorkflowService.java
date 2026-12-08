@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -27,22 +28,26 @@ public class PaymentWorkflowService {
     private final BookingRepository bookingRepository;
     private final NotificationRepository notificationRepository;
     private final BookingWorkflowService bookingWorkflowService;
+    private final RazorpayGatewayService razorpayGatewayService;
     private final AuthService authService;
-    private final String paymentMode;
 
     public PaymentWorkflowService(
             PaymentRepository paymentRepository,
             BookingRepository bookingRepository,
             NotificationRepository notificationRepository,
             BookingWorkflowService bookingWorkflowService,
-            AuthService authService,
-            @Value("${app.payment.mode:SANDBOX}") String paymentMode) {
+            RazorpayGatewayService razorpayGatewayService,
+            AuthService authService) {
         this.paymentRepository = paymentRepository;
         this.bookingRepository = bookingRepository;
         this.notificationRepository = notificationRepository;
         this.bookingWorkflowService = bookingWorkflowService;
+        this.razorpayGatewayService = razorpayGatewayService;
         this.authService = authService;
-        this.paymentMode = paymentMode;
+    }
+
+    public Map<String, Object> getGatewayConfig() {
+        return razorpayGatewayService.getGatewayPublicConfig();
     }
 
     @Transactional
@@ -65,25 +70,35 @@ public class PaymentWorkflowService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Booking total must be greater than zero.");
         }
 
+        Map<String, Object> gw = razorpayGatewayService.createGatewayOrder(authoritativeAmount, booking.getBookingReference());
+        String gateway = String.valueOf(gw.get("gateway"));
+        String gwOrderId = String.valueOf(gw.get("gatewayOrderId"));
+        boolean testMode = Boolean.TRUE.equals(gw.get("testMode"));
+
         Payment payment = new Payment();
         payment.setBooking(booking);
         payment.setTrip(booking.getTrip());
         payment.setUser(booking.getUser());
         payment.setOrderId("ORD-" + UUID.randomUUID().toString().substring(0, 10).toUpperCase());
+        payment.setGatewayOrderId(gwOrderId);
         payment.setPaymentMethod(req.getPaymentMethod().toUpperCase());
         payment.setPaymentStatus("CREATED");
         payment.setPaymentDate(LocalDate.now());
         payment.setAmount(authoritativeAmount);
         payment.setRefund(BigDecimal.ZERO);
-        payment.setProvider(paymentMode);
+        payment.setProvider(gateway);
         payment.setCreatedAt(LocalDateTime.now());
 
         Payment saved = paymentRepository.save(payment);
         return new CreateOrderResponse(
                 saved.getPaymentId(),
                 saved.getOrderId(),
+                saved.getGatewayOrderId(),
+                razorpayGatewayService.getPublicKeyId(),
+                testMode,
+                List.of("UPI", "CARD", "NET_BANKING", "WALLET"),
                 saved.getAmount(),
-                paymentMode,
+                gateway,
                 booking.getBookingReference()
         );
     }
@@ -104,6 +119,20 @@ public class PaymentWorkflowService {
         }
 
         String outcome = req.getOutcome().trim().toUpperCase();
+        if (razorpayGatewayService.isRazorpayConfigured() && "SUCCESS".equals(outcome)) {
+            String gwOrderId = req.getRazorpayOrderId() != null ? req.getRazorpayOrderId() : payment.getGatewayOrderId();
+            boolean validSig = razorpayGatewayService.verifyPaymentSignature(
+                    gwOrderId, req.getRazorpayPaymentId(), req.getRazorpaySignature());
+            if (!validSig) {
+                payment.setPaymentStatus("FAILED");
+                payment.setFailureReason("Invalid Razorpay payment signature.");
+                payment.setVerifiedAt(LocalDateTime.now());
+                paymentRepository.save(payment);
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Payment signature verification failed.");
+            }
+            payment.setGatewaySignature(req.getRazorpaySignature());
+            payment.setTransactionId(req.getRazorpayPaymentId());
+        }
         Booking booking = payment.getBooking();
 
         if ("SUCCESS".equals(outcome)) {

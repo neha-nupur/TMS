@@ -41,6 +41,7 @@ const UserDashboard = () => {
 
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelling, setCancelling] = useState(false);
+  const [bookingFilter, setBookingFilter] = useState('ALL');
 
   const [profileForm, setProfileForm] = useState({
     fullName: user?.fullName || '',
@@ -49,6 +50,7 @@ const UserDashboard = () => {
     gender: user?.gender || '',
   });
   const [savingProfile, setSavingProfile] = useState(false);
+  const [otpInput, setOtpInput] = useState({ channel: 'EMAIL', code: '', sentNotice: '' });
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -163,16 +165,47 @@ const UserDashboard = () => {
                   {b.tripPlan?.destination?.destinationName || b.trip?.destination || b.trip?.tripTitle || 'Voyager Trip'}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Booked {formatDate(b.bookingDate)} · {b.tripPlan?.startDate ? `${formatDate(b.tripPlan.startDate)} → ${formatDate(b.tripPlan.endDate)}` : 'Flexible dates'}
+                  Booked {formatDate(b.bookingDate)} · {detail.travelers?.length || 1} Traveler(s) · {b.tripPlan?.startDate ? `${formatDate(b.tripPlan.startDate)} → ${formatDate(b.tripPlan.endDate)}` : 'Flexible dates'}
                 </p>
+                {detail.serviceStatuses && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {Object.entries(detail.serviceStatuses).filter(([, v]) => v !== 'NOT_SELECTED').map(([k, v]) => (
+                      <span key={k} className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-semibold capitalize">
+                        {k}: {v}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <div className="text-right mr-2">
                   <p className="text-xs text-slate-400">Total</p>
                   <p className="text-lg font-extrabold text-slate-900">{formatCurrency(b.totalAmount)}</p>
                 </div>
+                {status !== 'CONFIRMED' && status !== 'CANCELLED' && (
+                  <Button size="sm" variant="coral" onClick={() => navigate(`/checkout/${b.bookingId}`)}>
+                    <CreditCard className="w-4 h-4" /> Pay Now
+                  </Button>
+                )}
                 <Button size="sm" variant="outline" onClick={() => navigate(`/ticket/${b.bookingId}`)}>
                   <Ticket className="w-4 h-4" /> Ticket
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={async () => {
+                    const blob = await bookingApi.downloadTicketPdf(b.bookingId);
+                    const url = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `voyager-ticket-${b.bookingReference || b.bookingId}.pdf`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    window.URL.revokeObjectURL(url);
+                  }}
+                >
+                  PDF
                 </Button>
                 {status !== 'CANCELLED' && (
                   <Button size="sm" variant="danger" onClick={() => setCancelTarget(detail)}>
@@ -340,7 +373,35 @@ const UserDashboard = () => {
               </div>
             )}
 
-            {currentTab === 'my-trips' && renderBookingList(bookings, 'No bookings yet')}
+            {currentTab === 'my-trips' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h1 className="text-2xl font-extrabold text-slate-900">My Bookings</h1>
+                  <div className="flex flex-wrap gap-1.5">
+                    {['ALL', 'UPCOMING', 'COMPLETED', 'PENDING', 'CANCELLED'].map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setBookingFilter(f)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-bold border transition ${
+                          bookingFilter === f ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-slate-600 border-slate-200 hover:border-teal-400'
+                        }`}
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {renderBookingList(
+                  bookingFilter === 'ALL' ? bookings
+                    : bookingFilter === 'UPCOMING' ? upcomingBookings
+                    : bookingFilter === 'COMPLETED' ? pastBookings
+                    : bookingFilter === 'PENDING' ? pendingBookings
+                    : bookings.filter((b) => b.booking.bookingStatus === 'CANCELLED'),
+                  `No ${bookingFilter.toLowerCase()} bookings`
+                )}
+              </div>
+            )}
             {currentTab === 'upcoming' && renderBookingList(upcomingBookings, 'No upcoming trips')}
             {currentTab === 'past' && renderBookingList(pastBookings, 'No past trips')}
 
@@ -448,6 +509,78 @@ const UserDashboard = () => {
                   </div>
                   <Button type="submit" disabled={savingProfile}>{savingProfile ? 'Saving...' : 'Save Changes'}</Button>
                 </form>
+
+                {/* Account Verification (Email & Phone OTP) */}
+                <div className="pt-5 border-t border-slate-100 space-y-3">
+                  <h2 className="text-sm font-extrabold text-slate-900">Account Verification (OTP)</h2>
+                  <div className="flex flex-wrap items-center gap-3 text-xs">
+                    <Badge tone={user?.emailVerified ? 'emerald' : 'amber'}>
+                      Email: {user?.emailVerified ? 'Verified' : 'Unverified'}
+                    </Badge>
+                    <Badge tone={user?.phoneVerified ? 'emerald' : 'amber'}>
+                      Phone: {user?.phoneVerified ? 'Verified' : 'Unverified'}
+                    </Badge>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        try {
+                          const r = await authApi.sendOtp('EMAIL');
+                          setOtpInput({ channel: 'EMAIL', code: '', sentNotice: 'A 6-digit verification code has been sent to your email.' });
+                          showToast(r.message, 'info');
+                        } catch (e) {
+                          showToast(extractErrorMessage(e), 'error');
+                        }
+                      }}
+                    >
+                      Send Email OTP
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        try {
+                          const r = await authApi.sendOtp('PHONE', profileForm.phone);
+                          setOtpInput({ channel: 'PHONE', code: '', sentNotice: 'A 6-digit verification code has been sent to your phone.' });
+                          showToast(r.message, 'info');
+                        } catch (e) {
+                          showToast(extractErrorMessage(e), 'error');
+                        }
+                      }}
+                    >
+                      Send Phone OTP
+                    </Button>
+                  </div>
+                  {otpInput.sentNotice && (
+                    <p className="text-xs text-teal-700 font-semibold">{otpInput.sentNotice}</p>
+                  )}
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder={`Enter ${otpInput.channel} OTP`}
+                      value={otpInput.code}
+                      onChange={(e) => setOtpInput((p) => ({ ...p, code: e.target.value }))}
+                      className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm"
+                    />
+                    <Button
+                      size="sm"
+                      onClick={async () => {
+                        try {
+                          const updated = await authApi.verifyOtp(otpInput.channel, otpInput.code);
+                          updateUserLocal(updated);
+                          setOtpInput((p) => ({ ...p, code: '', sentNotice: '' }));
+                          showToast(`${otpInput.channel} verified!`, 'success');
+                        } catch (e) {
+                          showToast(extractErrorMessage(e), 'error');
+                        }
+                      }}
+                    >
+                      Verify OTP
+                    </Button>
+                  </div>
+                </div>
               </div>
             )}
 

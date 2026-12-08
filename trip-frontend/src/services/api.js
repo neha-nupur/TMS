@@ -45,6 +45,9 @@ export const authApi = {
   resetPassword: (payload) => api.post('/auth/reset-password', payload).then((r) => r.data),
   me: () => api.get('/auth/me').then((r) => r.data),
   updateProfile: (payload) => api.put('/auth/profile', payload).then((r) => r.data),
+  sendOtp: (channel, target) => api.post('/auth/otp/send', { channel, target }).then((r) => r.data),
+  verifyOtp: (channel, otp) => api.post('/auth/otp/verify', { channel, otp }).then((r) => r.data),
+  getLoginHistory: () => api.get('/auth/login-history').then((r) => r.data),
 };
 
 export const catalogueApi = {
@@ -86,9 +89,11 @@ export const bookingApi = {
   getMyBookings: () => api.get('/bookings/my-bookings').then((r) => r.data),
   getDetail: (id) => api.get(`/bookings/${id}/detail`).then((r) => r.data),
   cancel: (id, reason) => api.post(`/bookings/${id}/cancel`, { reason }).then((r) => r.data),
+  downloadTicketPdf: (id) => api.get(`/bookings/${id}/ticket`, { responseType: 'blob' }).then((r) => r.data),
 };
 
 export const paymentApi = {
+  getGatewayConfig: () => api.get('/payments/gateway-config').then((r) => r.data),
   createOrder: (payload) => api.post('/payments/create-order', payload).then((r) => r.data),
   verify: (payload) => api.post('/payments/verify', payload).then((r) => r.data),
   getMyPayments: () => api.get('/payments/my-payments').then((r) => r.data),
@@ -130,6 +135,7 @@ export const adminApi = {
   createTransport: (t) => api.post('/admin/transports', t).then((r) => r.data),
   updateTransport: (id, t) => api.put(`/admin/transports/${id}`, t).then((r) => r.data),
   deleteTransport: (id) => api.delete(`/admin/transports/${id}`).then((r) => r.data),
+  getTransportOverview: () => api.get('/admin/transport/overview').then((r) => r.data),
 };
 
 export const publicApi = {
@@ -148,6 +154,45 @@ export const notificationApi = {
   getAll: () => api.get('/notifications').then((r) => r.data),
   markRead: (id) => api.patch(`/notifications/${id}/read`).then((r) => r.data),
   markAllRead: () => api.post('/notifications/read-all').then((r) => r.data),
+};
+
+export const transportV2Api = {
+  searchLocations: (mode, q = '') =>
+    api.get('/v2/transport/locations', { params: { mode, q } }).then((r) => r.data),
+  getProviderStatuses: () =>
+    api.get('/v2/transport/providers/status').then((r) => r.data),
+  searchTrains: (payload) =>
+    api.post('/v2/transport/trains/search', payload).then((r) => r.data),
+  getTrainSchedule: (trainNumber) =>
+    api.get(`/v2/transport/trains/${encodeURIComponent(trainNumber)}/schedule`).then((r) => r.data),
+  getTrainAvailability: (trainNumber, params) =>
+    api.get(`/v2/transport/trains/${encodeURIComponent(trainNumber)}/availability`, { params }).then((r) => r.data),
+  getTrainFare: (trainNumber, params) =>
+    api.get(`/v2/transport/trains/${encodeURIComponent(trainNumber)}/fare`, { params }).then((r) => r.data),
+  getTrainLiveStatus: (trainNumber, date) =>
+    api.get('/v2/transport/trains/live-status', { params: { trainNumber, date } }).then((r) => r.data),
+  searchFlights: (payload) =>
+    api.post('/v2/transport/flights/search', payload).then((r) => r.data),
+  revalidateFlight: (offerId) =>
+    api.get(`/v2/transport/flights/revalidate/${encodeURIComponent(offerId)}`).then((r) => r.data),
+  searchBuses: (payload) =>
+    api.post('/v2/transport/buses/search', payload).then((r) => r.data),
+  searchCabs: (payload) =>
+    api.post('/v2/transport/cabs/search', payload).then((r) => r.data),
+  getRecentSearches: () =>
+    api.get('/v2/transport/recent-searches').then((r) => r.data),
+  createBooking: (payload) =>
+    api.post('/v2/transport/bookings', payload).then((r) => r.data),
+  getMyBookings: () =>
+    api.get('/v2/transport/bookings/my').then((r) => r.data),
+  getBookingDetail: (id) =>
+    api.get(`/v2/transport/bookings/${id}`).then((r) => r.data),
+  createPaymentOrder: (id, paymentMethod = 'UPI') =>
+    api.post(`/v2/transport/bookings/${id}/payment/create-order`, { paymentMethod }).then((r) => r.data),
+  verifyPayment: (id, payload) =>
+    api.post(`/v2/transport/bookings/${id}/payment/verify`, payload).then((r) => r.data),
+  cancelBooking: (id, reason) =>
+    api.post(`/v2/transport/bookings/${id}/cancel`, { reason }).then((r) => r.data),
 };
 
 export default api;

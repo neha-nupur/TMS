@@ -30,6 +30,7 @@ const Navbar = () => {
 
   const navItems = [
     { label: 'Home', to: '/' },
+    { label: 'Book Travel', to: '/transport' },
     { label: 'Destinations', to: '/destinations' },
     { label: 'Plan a Trip', to: '/plan-trip' },
     { label: 'Group Trips', to: '/group-trips' },

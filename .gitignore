@@ -3,6 +3,10 @@
 # =========================
 .env
 .env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
 *.pem
 *.key
 *.p12
@@ -90,3 +94,5 @@ Thumbs.db
 # Database Backups
 # =========================
 Database/backup_*.sql
+*.dump
+*.backup

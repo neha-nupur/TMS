@@ -42,7 +42,8 @@ public class SecurityConfig {
                 .requestMatchers("/", "/api/health").permitAll()
                 .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/contact", "/api/subscribers").permitAll()
-                // Public Catalogue Read Endpoints
+                .requestMatchers(HttpMethod.POST, "/api/webhooks/**").permitAll()
+                // Public Catalogue & Transport Search Read Endpoints
                 .requestMatchers(HttpMethod.GET,
                     "/api/destinations/**",
                     "/api/trips/**",
@@ -51,7 +52,17 @@ public class SecurityConfig {
                     "/api/activities/**",
                     "/api/transports/**",
                     "/api/reviews/**",
-                    "/api/group-trips/invite/**"
+                    "/api/group-trips/invite/**",
+                    "/api/v2/transport/locations",
+                    "/api/v2/transport/providers/status",
+                    "/api/v2/transport/flights/revalidate/**",
+                    "/api/v2/transport/trains/**"
+                ).permitAll()
+                .requestMatchers(HttpMethod.POST,
+                    "/api/v2/transport/trains/search",
+                    "/api/v2/transport/flights/search",
+                    "/api/v2/transport/buses/search",
+                    "/api/v2/transport/cabs/search"
                 ).permitAll()
                 // Admin Endpoints
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")

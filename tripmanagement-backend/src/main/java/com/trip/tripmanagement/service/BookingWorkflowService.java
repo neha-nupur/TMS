@@ -144,6 +144,9 @@ public class BookingWorkflowService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Booking is already cancelled.");
         }
         booking.setBookingStatus("CANCELLED");
+        if ("SUCCESS".equalsIgnoreCase(booking.getPaymentStatus())) {
+            booking.setPaymentStatus("REFUND_PENDING");
+        }
         booking.setCancellationReason(req != null && req.getReason() != null ? req.getReason() : "Cancelled by user");
         booking.setCancelledAt(LocalDateTime.now());
         Booking saved = bookingRepository.save(booking);
@@ -152,7 +155,9 @@ public class BookingWorkflowService {
             notif.setUser(saved.getUser());
             notif.setType("BOOKING");
             notif.setTitle("Booking Cancelled (" + saved.getBookingReference() + ")");
-            notif.setMessage("Your booking has been cancelled as requested.");
+            notif.setMessage("REFUND_PENDING".equalsIgnoreCase(saved.getPaymentStatus())
+                    ? "Your booking has been cancelled and refund is pending processing."
+                    : "Your booking has been cancelled as requested.");
             notificationRepository.save(notif);
         }
         return buildDetail(saved);
@@ -172,14 +177,30 @@ public class BookingWorkflowService {
 
     public BookingDetailResponse buildDetail(Booking booking) {
         Integer planId = booking.getTripPlan() != null ? booking.getTripPlan().getTripPlanId() : null;
+        List<TripPlanHotel> hotels = planId != null ? hotelSelRepo.findByTripPlanTripPlanId(planId) : List.of();
+        List<TripPlanDining> dining = planId != null ? diningSelRepo.findByTripPlanTripPlanId(planId) : List.of();
+        List<TripPlanActivity> activities = planId != null ? activitySelRepo.findByTripPlanTripPlanId(planId) : List.of();
+        List<TripPlanTransport> transports = planId != null ? transportSelRepo.findByTripPlanTripPlanId(planId) : List.of();
+
+        String baseSvcState = "CANCELLED".equalsIgnoreCase(booking.getBookingStatus())
+                ? "CANCELLED"
+                : ("CONFIRMED".equalsIgnoreCase(booking.getBookingStatus()) ? "CONFIRMED" : "PENDING_PAYMENT");
+
+        java.util.Map<String, String> statuses = new java.util.LinkedHashMap<>();
+        statuses.put("hotel", hotels.isEmpty() ? "NOT_SELECTED" : baseSvcState);
+        statuses.put("dining", dining.isEmpty() ? "NOT_SELECTED" : baseSvcState);
+        statuses.put("activities", activities.isEmpty() ? "NOT_SELECTED" : baseSvcState);
+        statuses.put("transport", transports.isEmpty() ? "NOT_SELECTED" : baseSvcState);
+
         return new BookingDetailResponse(
                 booking,
                 travelerRepository.findByBookingBookingId(booking.getBookingId()),
-                planId != null ? hotelSelRepo.findByTripPlanTripPlanId(planId) : List.of(),
-                planId != null ? diningSelRepo.findByTripPlanTripPlanId(planId) : List.of(),
-                planId != null ? activitySelRepo.findByTripPlanTripPlanId(planId) : List.of(),
-                planId != null ? transportSelRepo.findByTripPlanTripPlanId(planId) : List.of(),
-                paymentRepository.findByBookingBookingId(booking.getBookingId())
+                hotels,
+                dining,
+                activities,
+                transports,
+                paymentRepository.findByBookingBookingId(booking.getBookingId()),
+                statuses
         );
     }
 }
