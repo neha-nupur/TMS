@@ -1,0 +1,29 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Git metadata
+.git
+.gitignore
+.gitattributes
+
+# Build outputs & logs
+target/
+*.log
+logs/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# Database dumps & backups
+*.sql
+*.dump
+*.backup
+!src/main/resources/data.sql
